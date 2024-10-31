@@ -195,16 +195,7 @@ export default function TaskList() {
 
 Your completed page should look like this:
 ```
-┌────────────────────────┐
-│ Complete React Lab     │
-│ Priority: High         │
-├────────────────────────┤
-│ Study Components       │
-│ Priority: Medium       │
-├────────────────────────┤
-│ Practice Coding        │
-│ Priority: High         │
-└────────────────────────┘
+![image of browser rendered code](https://github.com/user-attachments/assets/4af236f6-5798-48c0-a7a3-497c68989e2d)
 ```
 
 ### Common Pitfalls to Avoid
