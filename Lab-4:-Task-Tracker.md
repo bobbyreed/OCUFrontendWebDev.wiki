@@ -1038,6 +1038,7 @@ button[type="submit"]:hover {
   background: #0052a3;   /* Darker blue on hover */
 }
 ```
+# Stop here! The following hasn't been tested. This is as far as we will go in this lab... for now.
 
 Let's also add more detailed comments to our form validation pattern:
 
