@@ -874,9 +874,9 @@ const handleChange = (e) => {
 };
 ```
 
-### Challenge 6: Create a Task Form
+### Challenge 6: Updating the Task Form
 
-Let's create a comprehensive form for adding new tasks:
+Let's update our form to be a more comprehensive form for adding new tasks:
 
 ```javascript
 function AddTaskForm({ onAdd }) {
