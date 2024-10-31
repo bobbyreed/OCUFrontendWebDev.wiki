@@ -848,7 +848,7 @@ const validateForm = (formData) => {
 // Usage in form
 const handleSubmit = (e) => {
   e.preventDefault();
-  const errors = validateForm(formData);
+  const [errors, setErrors] = validateForm(formData);
   
   if (Object.keys(errors).length > 0) {
     // Handle errors (set error state, show messages, etc.)
