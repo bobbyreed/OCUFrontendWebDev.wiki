@@ -399,8 +399,6 @@ Add the ability to delete tasks:
 
 Hint: Use filter() to create a new array without the deleted task.
 
-[Previous content remains the same until Event Handling section...]
-
 ## Event Handling in React
 
 ### Understanding React Events
