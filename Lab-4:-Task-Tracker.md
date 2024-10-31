@@ -1046,7 +1046,7 @@ Let's also add more detailed comments to our form validation pattern:
 const validateForm = (formData) => {
   // Initialize empty errors object
   // We'll add error messages to this if we find problems
-  const errors = {};
+  const [errors, setErrors] = {};
   
   // Check for empty title after trimming whitespace
   if (!formData.title.trim()) {
