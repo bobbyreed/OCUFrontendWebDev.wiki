@@ -193,10 +193,9 @@ export default function TaskList() {
    - You can use fragments (`<>...</>`) to avoid extra divs
    - Each task should maintain the same structure
 
-Your completed page should look like this:
-```
-![image of browser rendered code](https://github.com/user-attachments/assets/4af236f6-5798-48c0-a7a3-497c68989e2d)
-```
+### Your completed page should look like this:
+![image](https://github.com/user-attachments/assets/4af236f6-5798-48c0-a7a3-497c68989e2d)
+
 
 ### Common Pitfalls to Avoid
 1. Forgetting to wrap multiple elements in a parent container
