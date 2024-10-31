@@ -873,7 +873,6 @@ const handleChange = (e) => {
   }));
 };
 ```
-[Previous content until the Challenge 6 section, then:]
 
 ### Challenge 6: Create a Task Form
 
