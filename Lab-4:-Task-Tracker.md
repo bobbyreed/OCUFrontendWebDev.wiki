@@ -215,7 +215,8 @@ Your completed page should look like this:
 
 Try completing this challenge before moving on to Challenge 2!
 
-[Previous content remains the same until Challenge 2...]
+***
+
 
 ## Challenge 2: Component Separation and Props
 
