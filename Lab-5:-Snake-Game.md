@@ -367,33 +367,27 @@ function Game() {
 
 In a game, handling user input effectively is crucial. We'll implement multiple input methods and create a flexible control system.
 
-```javascript
+#### Keyboard Controls Implementation
 
+Create a new file `src/hooks/useKeyboardControls.js`:
+
+```javascript
 // src/hooks/useKeyboardControls.js
 import { useEffect, useCallback } from 'react';
 
+// Custom hook to handle keyboard controls
 const useKeyboardControls = (onDirectionChange) => {
-    // useCallback "memoizes" (caches) this function between renders
-    // Without memoization, a new function would be created on every render,
-    // potentially causing unnecessary re-renders of child components
-    // and recreation of event listeners
+    // Memoize the handler to prevent unnecessary re-renders
     const handleKeyPress = useCallback((event) => {
-        // Prevent default arrow key behavior (scrolling the page)
-        // This ensures game controls don't interfere with page navigation
-        // and provides a better gaming experience
+        // Prevent default behavior for arrow keys
         if (event.key.startsWith('Arrow')) {
             event.preventDefault();
         }
 
-        // Key mapping structure:
-        // This can be expanded by:
-        // 1. Adding more cases for additional keys
-        // 2. Supporting different key configurations
-        // 3. Adding alternate control schemes
-        // Example: case 'Space': for pause/resume
+        // Map key presses to directions
         switch(event.key) {
             case 'ArrowUp':
-            case 'w':    // WASD control scheme
+            case 'w':
             case 'W':
                 onDirectionChange({ x: 0, y: -1 });
                 break;
@@ -413,8 +407,10 @@ const useKeyboardControls = (onDirectionChange) => {
                 onDirectionChange({ x: 1, y: 0 });
                 break;
             default:
-                break; }
+                break;
+        }
     }, [onDirectionChange]); // Only recreate if onDirectionChange changes
+
     // Set up and clean up event listeners
     useEffect(() => {
         window.addEventListener('keydown', handleKeyPress);
@@ -426,148 +422,110 @@ const useKeyboardControls = (onDirectionChange) => {
 export default useKeyboardControls;
 ```
 
+#### Touch Controls Component
+
+Create a new file `src/components/TouchControls.js`:
+
 ```javascript
 // src/components/TouchControls.js
+import React, { useCallback } from 'react';
+
 const TouchControls = ({ onDirectionChange }) => {
-    // Detailed style explanations
+    // Style constants
     const buttonStyle = {
-        width: '60px',          // Fixed width for consistent button size
-        height: '60px',         // Square shape for visual balance
-        borderRadius: '30px',   // Circular buttons (half of width/height)
-        backgroundColor: '#4CAF50',  // Green color for visibility
-        border: 'none',         // Remove default button border
-        color: 'white',         // Text color for contrast
-        fontSize: '24px',       // Large, readable arrow symbols
-        touchAction: 'manipulation', // Optimize touch behavior, prevent zooming
-        userSelect: 'none',     // Prevent text selection while touching
-        margin: '5px',          // Space between buttons
-        display: 'flex',        // Enable flexbox for centering
-        alignItems: 'center',   // Center content vertically
-        justifyContent: 'center', // Center content horizontally
-        boxShadow: '0 4px 8px rgba(0,0,0,0.1)',  // Subtle 3D effect
-        transition: 'transform 0.1s ease-in-out'   // Smooth press animation
+        width: '60px',
+        height: '60px',
+        borderRadius: '30px',
+        backgroundColor: '#4CAF50',  // Green background
+        border: 'none',
+        color: 'white',
+        fontSize: '24px',
+        touchAction: 'manipulation', // Optimize for touch
+        userSelect: 'none',         // Prevent text selection
+        margin: '5px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+        transition: 'transform 0.1s ease-in-out'
     };
 
-    // Container styles with detailed grid layout
+    // Memoized direction handlers
+    const handleDirection = useCallback((direction) => {
+        return (e) => {
+            e.preventDefault();  // Prevent default touch behavior
+            onDirectionChange(direction);
+        };
+    }, [onDirectionChange]);
+
     return (
         <div style={{
-            position: 'absolute',   // Position relative to viewport
-            bottom: '20px',         // Distance from bottom
-            left: '50%',            // Center horizontally
-            transform: 'translateX(-50%)',  // Perfect centering
-            display: 'grid',        // Grid layout for button positioning
-            gridTemplateAreas: `    // Define D-pad layout
-                '. up .'            // Empty space, up button, empty space
-                'left . right'      // Left button, empty space, right button
-                '. down .'          // Empty space, down button, empty space
+            position: 'absolute',
+            bottom: '20px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'grid',
+            gridTemplateAreas: `
+                '. up .'
+                'left . right'
+                '. down .'
             `,
-            gap: '10px',           // Space between grid cells
-            padding: '10px'         // Padding around entire control pad
+            gap: '10px',
+            padding: '10px'
         }}>
-            {/* ... buttons implementation */}
+            <button
+                style={{ ...buttonStyle, gridArea: 'up' }}
+                onTouchStart={handleDirection({ x: 0, y: -1 })}
+                aria-label="Up"
+            >↑</button>
+            <button
+                style={{ ...buttonStyle, gridArea: 'down' }}
+                onTouchStart={handleDirection({ x: 0, y: 1 })}
+                aria-label="Down"
+            >↓</button>
+            <button
+                style={{ ...buttonStyle, gridArea: 'left' }}
+                onTouchStart={handleDirection({ x: -1, y: 0 })}
+                aria-label="Left"
+            >←</button>
+            <button
+                style={{ ...buttonStyle, gridArea: 'right' }}
+                onTouchStart={handleDirection({ x: 1, y: 0 })}
+                aria-label="Right"
+            >→</button>
         </div>
     );
 };
+
+export default TouchControls;
 ```
 
 ### 2.2 Custom Hooks Development
 
-#### Understanding Custom Hooks
+Let's create several custom hooks to manage game state and behavior.
 
-Custom hooks are a powerful feature in React that allows you to:
-1. Extract component logic into reusable functions
-2. Share stateful logic between components
-3. Create cleaner, more maintainable code
+#### Game State Hook
 
-Custom hooks are JavaScript functions that:
-- Must start with the word "use" (e.g., useGameState)
-- Can call other hooks (useState, useEffect, etc.)
-- Can maintain their own state
-- Can share logic between multiple components
-
-Here's a progression of how we build custom hooks:
-
-1. Basic Hook Structure:
-```javascript
-// Basic custom hook template
-const useCustomHook = (initialValue) => {
-    // State management
-    const [state, setState] = useState(initialValue);
-    
-    // Side effects
-    useEffect(() => {
-        // Effect logic
-    }, [/* dependencies */]);
-    
-    // Custom functions
-    const updateState = () => {
-        // Update logic
-    };
-    
-    // Return values and functions
-    return {
-        state,
-        updateState
-    };
-};
-```
-
-2. Adding Functionality:
-```javascript
-// Enhanced hook with specific functionality
-const useCounter = (initialValue = 0) => {
-    const [count, setCount] = useState(initialValue);
-    
-    const increment = () => setCount(prev => prev + 1);
-    const decrement = () => setCount(prev => prev - 1);
-    const reset = () => setCount(initialValue);
-    
-    return { count, increment, decrement, reset };
-};
-```
-
-3. Combining Multiple Hooks:
-```javascript
-// Complex hook combining multiple pieces of functionality
-const useGameFeature = () => {
-    const { count, increment } = useCounter(0);
-    const [isActive, setIsActive] = useState(false);
-    
-    useEffect(() => {
-        // Connect counter and active state
-        if (isActive) {
-            increment();
-        }
-    }, [isActive, increment]);
-    
-    return { count, isActive, setIsActive };
-};
-```
-
-Now, let's create our game-specific hooks:
+Create a new file `src/hooks/useGameState.js`:
 
 ```javascript
 // src/hooks/useGameState.js
+import { useState, useCallback, useEffect } from 'react';
+
 const useGameState = (initialConfig = {}) => {
-    // Game state with detailed structure
+    // Game state
     const [gameState, setGameState] = useState({
-        status: 'READY',  // Game status FSM (Finite State Machine)
-        score: 0,        // Current game score
-        speed: initialConfig.speed || 1,  // Game speed (configurable)
-        grid: initialConfig.grid || {     // Game board dimensions
-            width: 20,
-            height: 20
+        status: 'READY',  // READY, PLAYING, PAUSED, GAME_OVER
+        score: 0,
+        speed: initialConfig.speed || 1,
+        grid: initialConfig.grid || { width: 20, height: 20 },
+        snake: {
+            head: [10, 10],
+            tail: [],
+            direction: { x: 1, y: 0 }
         },
-        snake: {         // Snake properties
-            head: [10, 10],  // Starting position
-            tail: [],        // Array of tail segments
-            direction: { x: 1, y: 0 }  // Initial direction (right)
-        },
-        food: [15, 15]  // Food position
+        food: [15, 15]
     });
-
-```
-
 
     // History for undo feature - store last 10 states
     const [history, setHistory] = useState([]);
@@ -799,6 +757,7 @@ const Game = () => {
 
 export default Game;
 ```
+
 # Common Hook Issues and Solutions
 
 ## 1. Infinite Loop in useEffect
