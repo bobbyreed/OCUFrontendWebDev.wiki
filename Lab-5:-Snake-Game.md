@@ -43,11 +43,7 @@ src/
 
 ### 1.2 Understanding the Game Loop
 
-The game engine uses a continuous loop to update and render the game state. Here's how it works:
-
-[Game Loop Diagram - Previous SVG here]
-
-The game loop consists of four main phases:
+The game engine uses a continuous loop to update and render the game state. The game loop consists of four main phases:
 1. Handle Input - Process keyboard/touch events
 2. Update State - Move snake, check collisions
 3. Update Display - Render new positions
