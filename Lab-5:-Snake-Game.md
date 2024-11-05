@@ -368,6 +368,7 @@ function Game() {
 In a game, handling user input effectively is crucial. We'll implement multiple input methods and create a flexible control system.
 
 ```javascript
+
 // src/hooks/useKeyboardControls.js
 import { useEffect, useCallback } from 'react';
 
@@ -399,9 +400,33 @@ const useKeyboardControls = (onDirectionChange) => {
             // ... rest of the cases
         }
     }, [onDirectionChange]);
-
-    // ... rest of the hook implementation
+case 'ArrowDown':
+            case 's':
+            case 'S':
+                onDirectionChange({ x: 0, y: 1 });
+                break;
+            case 'ArrowLeft':
+            case 'a':
+            case 'A':
+                onDirectionChange({ x: -1, y: 0 });
+                break;
+            case 'ArrowRight':
+            case 'd':
+            case 'D':
+                onDirectionChange({ x: 1, y: 0 });
+                break;
+            default:
+                break; }
+    }, [onDirectionChange]); // Only recreate if onDirectionChange changes
+    // Set up and clean up event listeners
+    useEffect(() => {
+        window.addEventListener('keydown', handleKeyPress);
+        // Cleanup to prevent memory leaks
+        return () => window.removeEventListener('keydown', handleKeyPress);
+    }, [handleKeyPress]);
 };
+
+export default useKeyboardControls;
 ```
 
 ```javascript
