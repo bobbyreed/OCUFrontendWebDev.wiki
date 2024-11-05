@@ -1017,16 +1017,14 @@ Remember:
 
 > **Important**: Each code block starts with a comment showing its file location in the project structure. Create any necessary folders and save each file exactly where indicated.
 
+# Part 3: React Router Integration
+
 ## 3.1 Setting up the Navigation Structure
 
-First, we'll create the main navigation container that will:
-- Define all possible routes in our game
-- Wrap everything in necessary context providers
-- Handle route protection and redirection
-- Provide a clean URL structure for all game states
+First, let's create our main navigation container and different game screens.
 
 ```javascript
-// src/App.js - Main application container and routing setup
+// src/App.js
 import React from 'react';
 import { 
     BrowserRouter as Router,
@@ -1035,25 +1033,45 @@ import {
     Redirect
 } from 'react-router-dom';
 
-// Import screen components...
+// Import our screen components
+import MainMenu from './screens/MainMenu';
+import Game from './screens/Game';
+import GameOver from './screens/GameOver';
+import Settings from './screens/Settings';
+import Tutorial from './screens/Tutorial';
+import HighScores from './screens/HighScores';
+
+// Import our context providers
+import { GameStateProvider } from './contexts/GameStateContext';
+import { SettingsProvider } from './contexts/SettingsContext';
 
 const App = () => {
     return (
         <SettingsProvider>
             <GameStateProvider>
                 <Router>
-                    <div className="game-container" style={{
-                        width: '100vw',        // Use full viewport width
-                        height: '100vh',       // Use full viewport height
-                        backgroundColor: '#000', // Dark background for game
-                        display: 'flex',       // Use flexbox for centering
-                        justifyContent: 'center', // Center horizontally
-                        alignItems: 'center',  // Center vertically
-                        overflow: 'hidden',    // Prevent scrolling
-                        position: 'relative'   // Context for absolute positioning
-                    }}>
+                    <div className="game-container">
                         <Switch>
-                            {/* Routes defined here */}
+                            {/* Main Menu Route */}
+                            <Route exact path="/" component={MainMenu} />
+                            
+                            {/* Active Game Route */}
+                            <Route exact path="/play" component={Game} />
+                            
+                            {/* Game Over Route with score parameter */}
+                            <Route path="/game-over/:score" component={GameOver} />
+                            
+                            {/* Settings Route */}
+                            <Route path="/settings" component={Settings} />
+                            
+                            {/* Tutorial Route with optional step parameter */}
+                            <Route path="/tutorial/:step?" component={Tutorial} />
+                            
+                            {/* High Scores Route with optional filter */}
+                            <Route path="/scores/:filter?" component={HighScores} />
+                            
+                            {/* Catch unknown routes and redirect to main menu */}
+                            <Redirect to="/" />
                         </Switch>
                     </div>
                 </Router>
@@ -1061,91 +1079,268 @@ const App = () => {
         </SettingsProvider>
     );
 };
+
+export default App;
 ```
 
 ## 3.2 Implementing Game Screens
 
 ### Main Menu Screen
-The main menu serves as the entry point to our game. It provides:
-- Game start option
-- Access to tutorial
-- Settings configuration
-- High scores viewing
 
 ```javascript
-// src/screens/MainMenu.js - Main menu interface
+// src/screens/MainMenu.js
 import React from 'react';
 import { useHistory } from 'react-router-dom';
+import { useGameState } from '../hooks/useGameState';
 
 const MainMenu = () => {
     const history = useHistory();
+    const { resetGame } = useGameState();
+
+    const handleStartGame = () => {
+        resetGame();
+        history.push('/play');
+    };
 
     return (
-        <div className="main-menu" style={{
-            display: 'flex',           // Use flexbox for layout
-            flexDirection: 'column',   // Stack elements vertically
-            alignItems: 'center',      // Center items horizontally
-            gap: '20px',              // Space between elements
-            padding: '2rem',          // Inner spacing
-            backgroundColor: '#1a1a1a', // Slightly lighter than background
-            borderRadius: '10px',      // Rounded corners
-            boxShadow: '0 0 20px rgba(0,0,0,0.5)', // Subtle glow effect
-        }}>
-            <h1 style={{
-                color: '#fff',         // White text
-                fontSize: '2.5rem',    // Large title
-                marginBottom: '2rem',  // Space below title
-                textShadow: '0 0 10px #fff' // Glowing text effect
-            }}>Snake Game</h1>
-            
-            <div className="menu-options" style={{
-                display: 'flex',           // Flexbox for buttons
-                flexDirection: 'column',   // Stack buttons vertically
-                gap: '15px',              // Space between buttons
-                width: '100%',            // Full container width
-                maxWidth: '300px'         // Maximum width for buttons
-            }}>
-                {/* Menu buttons implementation */}
+        <div className="main-menu">
+            <h1>Snake Game</h1>
+            <div className="menu-options">
+                <button 
+                    onClick={handleStartGame}
+                    className="menu-button primary"
+                >
+                    Start Game
+                </button>
+                
+                <button 
+                    onClick={() => history.push('/tutorial')}
+                    className="menu-button"
+                >
+                    How to Play
+                </button>
+                
+                <button 
+                    onClick={() => history.push('/settings')}
+                    className="menu-button"
+                >
+                    Settings
+                </button>
+                
+                <button 
+                    onClick={() => history.push('/scores')}
+                    className="menu-button"
+                >
+                    High Scores
+                </button>
             </div>
         </div>
     );
 };
+
+export default MainMenu;
 ```
 
 ### Game Over Screen
-The game over screen appears when a player loses and:
-- Displays the final score
-- Updates high scores
-- Offers options to replay or return to menu
-- Shows achievement notifications
 
 ```javascript
-// src/screens/GameOver.js - Game over screen implementation
+// src/screens/GameOver.js
 import React, { useEffect } from 'react';
 import { useHistory, useParams } from 'react-router-dom';
+import { useGameState } from '../hooks/useGameState';
 
 const GameOver = () => {
     const history = useHistory();
     const { score } = useParams();
+    const { updateHighScores } = useGameState();
+
+    useEffect(() => {
+        // Update high scores when component mounts
+        updateHighScores(parseInt(score));
+    }, [score, updateHighScores]);
 
     return (
-        <div className="game-over" style={{
-            position: 'absolute',      // Float above game board
-            top: '50%',               // Center vertically
-            left: '50%',              // Center horizontally
-            transform: 'translate(-50%, -50%)', // Perfect centering
-            backgroundColor: 'rgba(0,0,0,0.9)', // Semi-transparent background
-            padding: '2rem',          // Inner spacing
-            borderRadius: '15px',     // Rounded corners
-            textAlign: 'center',      // Center text content
-            color: '#fff',            // White text
-            backdropFilter: 'blur(5px)' // Blur effect behind panel
-        }}>
-            {/* Game over content implementation */}
+        <div className="game-over">
+            <h1>Game Over</h1>
+            <h2>Final Score: {score}</h2>
+            
+            <div className="game-over-options">
+                <button 
+                    onClick={() => history.push('/play')}
+                    className="menu-button primary"
+                >
+                    Play Again
+                </button>
+                
+                <button 
+                    onClick={() => history.push('/')}
+                    className="menu-button"
+                >
+                    Main Menu
+                </button>
+                
+                <button 
+                    onClick={() => history.push('/scores')}
+                    className="menu-button"
+                >
+                    View High Scores
+                </button>
+            </div>
         </div>
     );
 };
+
+export default GameOver;
 ```
+
+## 3.3 Protected Routes and Game State Management
+
+Let's create a wrapper component to handle game state persistence and route protection:
+
+```javascript
+// src/components/ProtectedGameRoute.js
+import React from 'react';
+import { Route, Redirect } from 'react-router-dom';
+import { useGameState } from '../hooks/useGameState';
+
+const ProtectedGameRoute = ({ component: Component, ...rest }) => {
+    const { gameState } = useGameState();
+
+    return (
+        <Route
+            {...rest}
+            render={props => {
+                // Check if game is in valid state to access this route
+                if (gameState.status === 'PLAYING') {
+                    return <Component {...props} />;
+                }
+
+                // Redirect to main menu if game isn't active
+                return (
+                    <Redirect
+                        to={{
+                            pathname: "/",
+                            state: { from: props.location }
+                        }}
+                    />
+                );
+            }}
+        />
+    );
+};
+
+export default ProtectedGameRoute;
+```
+
+## 3.4 Navigation Guards and State Persistence
+
+Create a hook to manage navigation state and handle interruptions:
+
+```javascript
+// src/hooks/useNavigationGuard.js
+import { useEffect } from 'react';
+import { useHistory } from 'react-router-dom';
+import { useGameState } from './useGameState';
+
+const useNavigationGuard = () => {
+    const history = useHistory();
+    const { gameState } = useGameState();
+
+    useEffect(() => {
+        // Handle browser back/forward buttons
+        const unblock = history.block((location) => {
+            // If game is in progress, show confirmation
+            if (gameState.status === 'PLAYING') {
+                return window.confirm(
+                    'Leaving will end your current game. Continue?'
+                );
+            }
+            return true;
+        });
+
+        // Handle page refresh or close
+        const handleBeforeUnload = (e) => {
+            if (gameState.status === 'PLAYING') {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        // Cleanup
+        return () => {
+            unblock();
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [history, gameState.status]);
+};
+
+export default useNavigationGuard;
+```
+
+## 3.5 Usage Example
+
+Here's how to use these components together in the Game screen:
+
+```javascript
+// src/screens/Game.js
+import React from 'react';
+import { useHistory } from 'react-router-dom';
+import useNavigationGuard from '../hooks/useNavigationGuard';
+import useGameState from '../hooks/useGameState';
+import useGameLoop from '../hooks/useGameLoop';
+import TouchControls from '../components/TouchControls';
+
+const Game = () => {
+    const history = useHistory();
+    const { gameState, updateGame, endGame } = useGameState();
+    
+    // Protect against accidental navigation
+    useNavigationGuard();
+
+    // Handle game over
+    const handleGameOver = (finalScore) => {
+        endGame();
+        history.push(`/game-over/${finalScore}`);
+    };
+
+    // Set up game loop
+    useGameLoop((deltaTime) => {
+        if (gameState.status !== 'PLAYING') return;
+
+        const gameOver = updateGame(deltaTime);
+        if (gameOver) {
+            handleGameOver(gameState.score);
+        }
+    });
+
+    return (
+        <div className="game-screen">
+            {/* Game board rendering */}
+            <div className="game-board">
+                {/* Your existing game components */}
+            </div>
+            
+            {/* Touch controls */}
+            <TouchControls />
+            
+            {/* Pause menu */}
+            {gameState.status === 'PAUSED' && (
+                <div className="pause-menu">
+                    <button onClick={() => history.push('/')}>
+                        Exit to Main Menu
+                    </button>
+                    {/* Other pause menu options */}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Game;
+```
+
 # Part 4: Advanced Concepts and Integration
 
 > **Important**: Each code block starts with a comment showing its file location in the project structure. Create any necessary folders and save each file exactly where indicated.
