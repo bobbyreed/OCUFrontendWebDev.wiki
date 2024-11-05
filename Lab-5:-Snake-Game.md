@@ -397,10 +397,7 @@ const useKeyboardControls = (onDirectionChange) => {
             case 'W':
                 onDirectionChange({ x: 0, y: -1 });
                 break;
-            // ... rest of the cases
-        }
-    }, [onDirectionChange]);
-case 'ArrowDown':
+            case 'ArrowDown':
             case 's':
             case 'S':
                 onDirectionChange({ x: 0, y: 1 });
