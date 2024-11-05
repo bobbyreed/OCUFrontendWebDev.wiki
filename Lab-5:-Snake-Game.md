@@ -1347,138 +1347,113 @@ export default Game;
 
 ## 4.1 Game Theme Context
 
-The theme system allows for dynamic visual customization of the game. By implementing this, we learn:
-- How to use Context for global state management
-- How to implement theme switching functionality
-- How to structure theme data for easy maintenance
-- How to provide type-safe theme access throughout the app
+First, we'll implement a theme system that allows players to customize the game's appearance. This demonstrates advanced context usage and dynamic styling.
 
 ```javascript
 // src/contexts/ThemeContext.js - Theme management system
 import React, { createContext, useContext, useState, useCallback } from 'react';
 
-// Define our theme options with semantic color naming
-// This makes it easy to add new themes or modify existing ones
+// Define available themes
 const themes = {
     classic: {
-        snake: '#4CAF50',      // Traditional green for nostalgia
-        food: '#FF5722',       // High-contrast orange for visibility
-        background: '#1a1a1a', // Dark background to reduce eye strain
-        grid: '#333333'        // Subtle grid for depth perception
+        snake: '#4CAF50',      // Traditional green snake
+        food: '#FF5722',       // Orange food
+        background: '#1a1a1a', // Dark background
+        grid: '#333333'        // Subtle grid lines
     },
     neon: {
-        snake: '#00ff00',      // Bright green for high visibility
-        food: '#ff00ff',       // Contrasting pink for clear objectives
-        background: '#000000', // Black background for maximum contrast
-        grid: '#1a1a1a'       // Very subtle grid for depth without distraction
+        snake: '#00ff00',      // Bright green snake
+        food: '#ff00ff',       // Bright pink food
+        background: '#000000', // Black background
+        grid: '#1a1a1a'       // Very subtle grid
     },
     retro: {
-        snake: '#98FB98',      // Pale green for CRT monitor aesthetic
-        food: '#FFB6C1',       // Soft pink for retro feel
-        background: '#2F4F4F', // Dark slate for old-school vibe
-        grid: '#465555'        // Slightly lighter grid for subtle guidance
+        snake: '#98FB98',      // Pale green snake
+        food: '#FFB6C1',       // Light pink food
+        background: '#2F4F4F', // Dark slate background
+        grid: '#465555'        // Slightly lighter grid
     }
 };
 
-// Create context for theme management
 const ThemeContext = createContext();
 
-// Provider component that wraps our app
 export const ThemeProvider = ({ children }) => {
-    // Track current theme with state
     const [currentTheme, setCurrentTheme] = useState('classic');
 
-    // Memoized theme switching function to prevent unnecessary rerenders
     const toggleTheme = useCallback(() => {
-        // Get all available theme names
+        // Cycle through available themes
         const themeKeys = Object.keys(themes);
-        // Find current theme's position in list
         const currentIndex = themeKeys.indexOf(currentTheme);
-        // Calculate next theme (cycling back to start if at end)
         const nextIndex = (currentIndex + 1) % themeKeys.length;
-        // Update theme
         setCurrentTheme(themeKeys[nextIndex]);
     }, [currentTheme]);
 
     return (
         <ThemeContext.Provider value={{
-            theme: themes[currentTheme],     // Current theme colors
-            currentThemeName: currentTheme,  // Name of current theme
-            toggleTheme                      // Theme switching function
+            theme: themes[currentTheme],
+            currentThemeName: currentTheme,
+            toggleTheme
         }}>
             {children}
         </ThemeContext.Provider>
     );
 };
 
-// Custom hook for easy theme access
 export const useTheme = () => useContext(ThemeContext);
 ```
 
-## 4.2 Game Settings Management
+## 4.2 Advanced Game Settings
 
-The settings system provides persistent user preferences and gameplay customization. This demonstrates:
-- Complex state management with useReducer
-- Local storage integration
-- Settings synchronization across sessions
-- Type-safe settings updates
+Let's create a comprehensive settings system that persists user preferences and affects gameplay.
 
 ```javascript
 // src/contexts/SettingsContext.js - Game settings management
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 
-// Define default settings with explanatory comments
+// Initial settings configuration
 const initialSettings = {
-    difficulty: 'normal',    // Controls game speed and scoring multiplier
-    gridSize: 'medium',     // Affects playable area dimensions
-    soundEnabled: true,     // Toggles all game sound effects
-    vibrationEnabled: true, // Controls haptic feedback on mobile
-    controlScheme: 'arrows' // Determines input method (arrows/wasd/touch)
+    difficulty: 'normal',    // Affects game speed and scoring
+    gridSize: 'medium',     // Controls play area size
+    soundEnabled: true,     // Toggle sound effects
+    vibrationEnabled: true, // Toggle device vibration
+    controlScheme: 'arrows' // Control preference
 };
 
-// Reducer for predictable state updates
+// Reducer for complex state updates
 const settingsReducer = (state, action) => {
     switch (action.type) {
         case 'UPDATE_SETTING':
-            // Single setting update
             return {
                 ...state,
                 [action.setting]: action.value
             };
         case 'RESET_SETTINGS':
-            // Reset all settings to default
             return initialSettings;
         default:
             return state;
     }
 };
 
-// Create context for settings management
 const SettingsContext = createContext();
 
-// Provider component for settings management
 export const SettingsProvider = ({ children }) => {
-    // Use reducer for complex state management
     const [settings, dispatch] = useReducer(settingsReducer, initialSettings);
 
-    // Load saved settings on mount
+    // Persist settings to localStorage
     useEffect(() => {
-        // Retrieve settings from local storage
         const savedSettings = localStorage.getItem('snakeGameSettings');
         if (savedSettings) {
-            // Parse and restore saved settings
             dispatch({ 
                 type: 'MULTIPLE_UPDATES', 
                 settings: JSON.parse(savedSettings) 
             });
         }
-    }, []); // Empty dependency array - only run on mount
+    }, []);
 
-    // Save settings changes automatically
+    // Save settings changes
     useEffect(() => {
-        // Persist current settings to localStorage
         localStorage.setItem('snakeGameSettings', JSON.stringify(settings));
-    }, [settings]); // Run whenever settings change
+    }, [settings]);
 
     return (
         <SettingsContext.Provider value={{ settings, dispatch }}>
@@ -1487,195 +1462,149 @@ export const SettingsProvider = ({ children }) => {
     );
 };
 
-// Custom hook for easy settings access
 export const useSettings = () => useContext(SettingsContext);
 ```
-[Previous sections remain the same...]
 
-## 4.3 Achievement System
+## 4.3 Power-up System
 
-The achievement system tracks player progress and provides rewards. This demonstrates:
-- Complex state persistence
-- Event-based triggers
-- UI overlay management
-- Toast notification patterns
+Now let's implement a power-up system to add extra gameplay mechanics.
+
+```javascript
+// src/components/PowerUp.js - Power-up implementation
+import React, { useEffect } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+
+// Available power-up types and their effects
+const POWER_UPS = {
+    SPEED: {
+        duration: 5000,    // 5 seconds
+        color: '#FFD700',  // Gold color
+        effect: 'Increases snake speed temporarily'
+    },
+    SLOW: {
+        duration: 3000,    // 3 seconds
+        color: '#87CEEB',  // Sky blue
+        effect: 'Slows down snake movement'
+    },
+    GHOST: {
+        duration: 4000,    // 4 seconds
+        color: '#E6E6FA',  // Lavender
+        effect: 'Pass through walls once'
+    }
+};
+
+const PowerUp = ({ type, position, size, onCollect }) => {
+    const { theme } = useTheme();
+    
+    // Visual feedback animation
+    const [isAnimating, setIsAnimating] = useState(false);
+
+    return (
+        <div style={{
+            position: 'absolute',     // Absolute positioning on game board
+            left: position[0] * size, // X coordinate based on grid
+            top: position[1] * size,  // Y coordinate based on grid
+            width: size,              // Power-up size matches grid
+            height: size,             // Maintain square shape
+            backgroundColor: POWER_UPS[type].color, // Color based on type
+            borderRadius: '50%',      // Circular shape
+            animation: isAnimating ? 'pulse 1s infinite' : 'none', // Pulse effect
+            boxShadow: `0 0 10px ${POWER_UPS[type].color}`,  // Glowing effect
+            transition: 'all 0.3s ease' // Smooth transitions
+        }} />
+    );
+};
+```
+
+## 4.4 Achievement System
+
+Let's implement an achievement system to increase player engagement.
 
 ```javascript
 // src/features/Achievements.js - Achievement tracking system
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-// Define achievement structure with clear categories and requirements
+// Define achievements
 const ACHIEVEMENTS = {
     FIRST_APPLE: {
-        id: 'first_apple',         // Unique identifier
-        title: 'First Bite',       // Display name
-        description: 'Eat your first apple', // Player-facing description
-        icon: '🍎',                // Visual representation
-        condition: (state) => state.applesEaten > 0 // Unlock condition
+        id: 'first_apple',
+        title: 'First Bite',
+        description: 'Eat your first apple',
+        icon: '🍎'
     },
     SPEED_DEMON: {
         id: 'speed_demon',
         title: 'Speed Demon',
         description: 'Reach length 10 in under 30 seconds',
-        icon: '⚡',
-        condition: (state) => state.length >= 10 && state.timeElapsed < 30000
+        icon: '⚡'
     },
-    // Additional achievements...
+    WALL_CRAWLER: {
+        id: 'wall_crawler',
+        title: 'Wall Crawler',
+        description: 'Stay alive for 60 seconds',
+        icon: '🧗'
+    }
+    // Add more achievements as needed
 };
 
 const AchievementContext = createContext();
 
 export const AchievementProvider = ({ children }) => {
-    // Track unlocked achievements with timestamps
     const [unlockedAchievements, setUnlockedAchievements] = useState(
-        // Load previous achievements from localStorage with error handling
-        (() => {
-            try {
-                return JSON.parse(localStorage.getItem('snakeAchievements')) || {};
-            } catch (error) {
-                console.error('Error loading achievements:', error);
-                return {};
-            }
-        })()
+        // Load previously unlocked achievements from localStorage
+        JSON.parse(localStorage.getItem('snakeAchievements')) || {}
     );
 
-    // Manage achievement notifications
+    // Achievement notification system
     const [notification, setNotification] = useState(null);
 
-    // Achievement unlocking logic
     const unlockAchievement = (achievementId) => {
-        // Prevent duplicate unlocks
         if (!unlockedAchievements[achievementId]) {
-            // Update achievement state
             setUnlockedAchievements(prev => ({
                 ...prev,
-                [achievementId]: {
-                    unlockedAt: Date.now(),
-                    // Store additional metadata if needed
-                    gameState: getCurrentGameState()
-                }
+                [achievementId]: Date.now()
             }));
             
-            // Trigger notification
+            // Show notification
             setNotification({
                 achievement: ACHIEVEMENTS[achievementId],
                 timestamp: Date.now()
             });
-
-            // Play achievement sound if enabled
-            playAchievementSound();
         }
     };
-
-    // Clean up notifications after display
-    useEffect(() => {
-        if (notification) {
-            // Auto-hide notification after 3 seconds
-            const timer = setTimeout(() => {
-                setNotification(null);
-            }, 3000);
-
-            return () => clearTimeout(timer);
-        }
-    }, [notification]);
 
     return (
         <AchievementContext.Provider value={{
             achievements: ACHIEVEMENTS,
             unlockedAchievements,
-            unlockAchievement,
-            // Additional utility functions
-            checkAchievement: (id) => Boolean(unlockedAchievements[id]),
-            getUnlockTime: (id) => unlockedAchievements[id]?.unlockedAt
+            unlockAchievement
         }}>
             {children}
             {/* Achievement notification overlay */}
             {notification && (
                 <div style={{
-                    position: 'absolute',      // Float above game content
-                    top: '20px',              // Top margin for visibility
-                    right: '20px',            // Right alignment
+                    position: 'absolute',      // Float above game
+                    top: '20px',              // Position from top
+                    right: '20px',            // Position from right
                     backgroundColor: 'rgba(0,0,0,0.8)', // Semi-transparent background
-                    color: '#fff',            // White text for contrast
-                    padding: '15px',          // Internal spacing
+                    color: '#fff',            // White text
+                    padding: '15px',          // Inner spacing
                     borderRadius: '10px',     // Rounded corners
                     animation: 'slideIn 0.5s', // Entrance animation
                     zIndex: 1000,             // Ensure visibility
-                    maxWidth: '300px',        // Width constraint
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.3)', // Subtle shadow
-                    transition: 'all 0.3s ease' // Smooth transitions
+                    maxWidth: '300px'         // Limit width
                 }}>
                     <h3>{notification.achievement.title}</h3>
                     <p>{notification.achievement.description}</p>
-                    <span className="icon">{notification.achievement.icon}</span>
                 </div>
             )}
         </AchievementContext.Provider>
     );
 };
 
-// Custom hook for achievement system access
 export const useAchievements = () => useContext(AchievementContext);
 ```
-
-## Common Pitfalls and Troubleshooting
-
-### 1. Theme System Issues
-- **Symptom**: Theme doesn't update immediately
-  ```javascript
-  // Wrong
-  setTheme(newTheme);
-  applyThemeChanges();  // Might use old theme
-
-  // Right
-  setTheme(newTheme);
-  useEffect(() => {
-      applyThemeChanges();
-  }, [currentTheme]);
-  ```
-
-### 2. Settings Persistence
-- **Symptom**: Settings reset on page refresh
-  ```javascript
-  // Wrong
-  localStorage.setItem('settings', settings);  // Object won't stringify properly
-
-  // Right
-  localStorage.setItem('settings', JSON.stringify(settings));
-  ```
-
-### 3. Achievement Triggers
-- **Symptom**: Achievements trigger multiple times
-  ```javascript
-  // Wrong
-  useEffect(() => {
-      if (condition) unlockAchievement(id);
-  });  // Missing dependency array
-
-  // Right
-  useEffect(() => {
-      if (condition) unlockAchievement(id);
-  }, [condition, id]);  // Proper dependency array
-  ```
-
-## Conclusion: Putting It All Together
-
-This advanced section has demonstrated several key React patterns:
-
-1. **State Management Patterns**
-   - Context for global state
-   - Reducers for complex state
-   - Local storage integration
-
-2. **Component Architecture**
-   - Provider pattern
-   - Component composition
-   - Custom hooks
-
-3. **Best Practices**
-   - Performance optimization
-   - Error handling
-   - Code organization
+# End of Lab 5! 
 
 ## Features to Add
 ### 1. Multiplayer Support
