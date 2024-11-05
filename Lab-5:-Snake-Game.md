@@ -1,1720 +1,1453 @@
-# Advanced React Concepts Through Game Development Lab
+# Part 1: Main Game Component and State Management
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Prerequisites](#prerequisites)
-3. [Part 1: Foundation and State Management](#part-1-foundation-and-state-management)
-   - [Basic Setup](#11-basic-setup)
-   - [Understanding Core Dependencies](#12-understanding-core-dependencies)
-   - [State Management](#13-state-management)
-4. [Part 2: Event Handling and Custom Hooks](#part-2-event-handling-and-custom-hooks)
-5. [Part 3: React Router Integration](#part-3-react-router-integration)
-6. [Part 4: Advanced Concepts and Integration](#part-4-advanced-concepts-and-integration)
-7. [Lab Exercises](#lab-exercises)
-8. [Bonus Challenges](#bonus-challenges)
-9. [Assessment Criteria](#assessment-criteria)
-10. [Resources](#resources)
+## Learning Objectives
+After completing this section, you will be able to:
+- Initialize and manage multiple state variables using the useState hook
+- Understand when and why to lift state up
+- Implement click handlers in React components
+- Use TypeScript for type-safe React development
 
-## Overview
-In this lab, you'll build and enhance a Snake game while learning advanced React concepts. The base game implementation is based on Tamas Szikszai's excellent tutorial ["Building Snake with React Native Game Engine"](https://medium.com/@tamasszikszai/building-snake-with-react-native-game-engine-bbc8abfdebda). We'll use this foundation to explore and implement advanced React patterns and best practices.
+## Introduction
+We'll begin by creating the main game component that manages the overall game state. This component demonstrates several key React concepts:
+- Multiple state variables for different aspects of the game
+- State lifting (the state is managed here and passed down)
+- Click event handling
+- Conditional rendering based on state
 
-This lab extends the original tutorial by diving deep into:
-- Modern React state management approaches
-- Advanced event handling patterns
-- Custom hooks development
-- Routing and navigation
-- Component lifecycle management
-- Performance optimization techniques
+## Implementation
 
-## Prerequisites
-- Basic understanding of React and JavaScript
-- Node.js and npm installed
-- Familiarity with terminal/command line
-- Code editor of choice
+Let's create `SnakesGame.tsx`:
 
-## Part 1: Foundation and State Management
+```typescript
+import { useState } from "react";
+import SnakeBoard from "./SnakesBoard";
+import GameOverModal from "./GameOverModal";
+import PausedModal from "./PausedModal";
+import "./styles.css";
 
-### 1.1 Basic Setup
+// Key used to access high-score value from localStorage
+export const HIGH_SCORE_KEY = "high-score";
 
-First, let's create our project and install the necessary dependencies:
+export default function SnakesGame() {
+  // Game state management
+  const [score, setScore] = useState(0);          // Current game score
+  const [isGameOver, setIsGameOver] = useState(false);  // Game over state
+  const [isPlaying, setIsPlaying] = useState(false);    // Playing/paused state
+  const [justStarted, setJustStarted] = useState(true); // New game state
 
-```bash
-# Create a new React project
-npx create-react-app react-snake-game
-cd react-snake-game
+  // Initialize high score in localStorage if it doesn't exist
+  if (localStorage.getItem(HIGH_SCORE_KEY) === null) {
+    localStorage.setItem(HIGH_SCORE_KEY, "0");
+  }
+  const highScore = Number(localStorage.getItem(HIGH_SCORE_KEY));
 
-# Install required dependencies
-npm install react-native-game-engine react-router-dom
-```
-
-### 1.2 Understanding Core Dependencies
-
-#### React Native Game Engine
-The react-native-game-engine library provides a game loop and entity-component system for building games. Let's explore its key concepts:
-
-```javascript
-// src/components/GameEngine.js
-import { GameEngine } from 'react-native-game-engine';
-
-// The GameEngine component expects:
-// 1. entities: An object containing all game objects
-// 2. systems: An array of functions that update game state
-// 3. running: A boolean to control the game loop
-
-// Example basic setup
-const entities = {
-    head: {
-        position: [0, 0],
-        renderer: <Head />  // A React component
+  // Click handler for the game container
+  const handleBodyClick = () => {
+    if (justStarted) {
+      setIsPlaying(true);
+      setJustStarted(false);
+      setScore(0);
+      return;
     }
-};
 
-const systems = [
-    (entities, { time, dispatch }) => {
-        // This function runs every frame
-        // Update game state here
-        return entities;
-    }
-];
+    !isGameOver && setIsPlaying(!isPlaying);
+  };
 
-// Usage in your game component
-function Game() {
-    return (
-        <GameEngine
-            systems={systems}    // Array of system functions
-            entities={entities}  // Object containing game entities
-            running={true}      // Controls game loop
-            onEvent={(e) => {   // Handle game events
-                console.log(e);
-            }}
+  return (
+    <div id="snakes-game-container" onClick={handleBodyClick}>
+      <h1 id="game-title">Snake Game</h1>
+      <p className="high-score">High Score: {highScore}</p>
+
+      {justStarted ? (
+        <p className="new-game-hint">Click anywhere to start</p>
+      ) : (
+        <>
+          <p className="score">
+            <span>Score</span>
+            <span>{score}</span>
+          </p>
+          <p className="pause-hint">
+            <strong>PAUSE:</strong> Click Anywhere or Press <kbd>esc</kbd>
+          </p>
+        </>
+      )}
+
+      {!isGameOver && !justStarted && (
+        <SnakeBoard
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
+          externalScore={score}
+          setScore={setScore}
+          setIsGameOver={setIsGameOver}
         />
-    );
+      )}
+
+      {isGameOver && (
+        <GameOverModal
+          setIsGameOver={setIsGameOver}
+          setIsPlaying={setIsPlaying}
+          finalScore={score}
+          setJustStarted={setJustStarted}
+          setScore={setScore}
+        />
+      )}
+
+      {justStarted
+        ? ""
+        : !isGameOver &&
+          !isPlaying && <PausedModal setIsPlaying={setIsPlaying} />}
+    </div>
+  );
 }
 ```
 
-Key Concepts:
-1. Entities: Game objects with properties and a renderer
-2. Systems: Functions that update game state each frame
-3. Events: Communication between the game and React components
+## Code Analysis
 
-#### React Router DOM
-React Router enables navigation between different views in our application. Here's how it works:
+### State Management
+This component uses four key state variables:
+1. `score`: Tracks the current game score
+   - Updated by the SnakeBoard component
+   - Displayed in the UI
+   - Used to determine high score
 
-```javascript
-// src/App.js
-import { 
-    BrowserRouter as Router,
-    Route,
-    Switch,
-    Link,
-    useHistory,
-    useLocation
-} from 'react-router-dom';
+2. `isGameOver`: Controls game over state
+   - Triggers the GameOverModal
+   - Prevents further game play until reset
 
-// Basic router setup with game-specific routes
-function App() {
-    return (
-        // Router wrapper provides routing context
-        <Router>
-            {/* Navigation menu */}
-            <nav>
-                {/* Link components create clickable navigation */}
-                <Link to="/">Home</Link>
-                <Link to="/game">Play Game</Link>
-            </nav>
+3. `isPlaying`: Controls the play/pause state
+   - Toggles when clicking the game area
+   - Can be controlled by child components
 
-            {/* Switch ensures only one route renders at a time */}
-            <Switch>
-                {/* Route components define URL paths and their components */}
-                <Route exact path="/" component={Home} />
-                <Route path="/game" component={Game} />
-                {/* Example of a route with parameters */}
-                <Route path="/leaderboard/:difficulty" component={Leaderboard} />
-            </Switch>
-        </Router>
-    );
-}
+4. `justStarted`: Indicates a new game state
+   - Shows different UI for new games
+   - Reset when starting a new game
 
-// Example of a component using router features
-function Game() {
-    // useHistory hook provides programmatic navigation
-    const history = useHistory();
-    // useLocation hook gives access to current URL info
-    const location = useLocation();
+### Event Handling
+The `handleBodyClick` function demonstrates several React patterns:
+- Conditional logic based on state
+- Multiple state updates in a single handler
+- Early returns for specific conditions
 
-    const handleGameOver = () => {
-        // Navigate to game over screen
-        history.push('/game-over');
-    };
-
-    return (
-        <div>
-            {/* Game content */}
-        </div>
-    );
-}
-```
-
-Key Concepts:
-1. Router Context: Wraps your app to enable routing
-2. Routes: Define URL paths and their corresponding components
-3. Navigation: Both declarative (Link) and programmatic (useHistory)
-4. URL Parameters: Dynamic routing based on URL values
-
-### 1.3 State Management
-
-#### Exercise 1: Converting Function Components to Class Components
-
-Create a new file `src/components/Head.js`:
-
-```javascript
-// src/components/Head.js
-
-import React from 'react';
-import { View } from 'react-native';
-
-// Original Functional Component
-// This simple component renders the snake's head at a given position
-const HeadFunctional = ({ position, size }) => {
-    return (
-        <View style={{
-            width: size,
-            height: size,
-            backgroundColor: 'red',
-            position: 'absolute',
-            left: position[0] * size,  // Calculate X position
-            top: position[1] * size    // Calculate Y position
-        }} />
-    );
-};
-
-// Converting to Class Component to demonstrate state management
-// This version adds position tracking functionality
-class Head extends React.Component {
-    // Initialize state in constructor
-    constructor(props) {
-        super(props);
-        this.state = {
-            // Track previous position for animation purposes
-            lastPosition: props.position,
-            // Track movement history
-            positionHistory: [props.position]
-        };
-    }
-
-    // Lifecycle method to update state when props change
-    componentDidUpdate(prevProps) {
-        // Only update if position has changed
-        if (prevProps.position !== this.props.position) {
-            this.setState(prevState => ({
-                lastPosition: prevProps.position,
-                // Keep track of last 5 positions
-                positionHistory: [
-                    this.props.position,
-                    ...prevState.positionHistory
-                ].slice(0, 5)
-            }));
-        }
-    }
-
-    render() {
-        const { position, size } = this.props;
-        
-        return (
-            <View style={{
-                width: size,
-                height: size,
-                backgroundColor: 'red',
-                position: 'absolute',
-                left: position[0] * size,
-                top: position[1] * size,
-                // Add transition for smooth movement
-                transition: 'all 0.1s ease-in-out'
-            }} />
-        );
-    }
-}
-
-export default Head;
-```
-
-After implementing this component, you can use it in your game like this:
-
-```javascript
-// src/components/Game.js
-import Head from './Head';
-
-// Inside your game component:
-<Head 
-    position={[10, 10]}  // Starting position
-    size={20}           // Size in pixels
+### State Lifting
+Notice how state and state setters are passed to child components:
+```typescript
+<SnakeBoard
+  isPlaying={isPlaying}
+  setIsPlaying={setIsPlaying}
+  externalScore={score}
+  setScore={setScore}
+  setIsGameOver={setIsGameOver}
 />
 ```
+This is an example of "lifting state up" - managing state in a parent component and passing it down to children that need it.
 
-What we've learned:
-- Class components maintain their own state using this.state
-- Constructor initializes state and binds methods
-- componentDidUpdate handles prop changes
-- State updates are merged, not replaced
-- Class components provide lifecycle methods
+## Exercises
 
-#### Exercise 2: Implementing useState Hook
+1. State Management Practice:
+   - Add a new state variable `difficulty` that can be "easy", "medium", or "hard"
+   - Update the UI to display the current difficulty
+   - Pass this to the SnakeBoard component
 
-Create a new file `src/components/GameScore.js`:
+2. Event Handling Enhancement:
+   - Add a double-click handler that immediately ends the current game
+   - Ensure it only works when the game is actively playing
 
-```javascript
-// src/components/GameScore.js
+3. State Dependencies:
+   - Add a useEffect hook that watches the score
+   - When the score reaches multiples of 50, increase the game speed
 
-import React, { useState, useEffect } from 'react';
+## Common Pitfalls
 
-const GameScore = ({ onScoreChange }) => {
-    // Initialize state using useState hook
-    const [score, setScore] = useState(0);
-    const [highScore, setHighScore] = useState(
-        // Initialize from localStorage if available
-        parseInt(localStorage.getItem('highScore')) || 0
-    );
-    
-    // Track combo multiplier for bonus points
-    const [comboMultiplier, setComboMultiplier] = useState(1);
-    
-    // Timer for combo system
-    const [lastScoreTime, setLastScoreTime] = useState(Date.now());
+1. State Updates:
+   ```typescript
+   // Wrong
+   setScore(score + 10);
+   if (score > 100) {  // Uses stale score value
+     setIsGameOver(true);
+   }
 
-    // Effect to handle high score updates
-    useEffect(() => {
-        // Update high score if current score is higher
-        if (score > highScore) {
-            setHighScore(score);
-            // Store in localStorage for persistence
-            localStorage.setItem('highScore', score.toString());
-        }
-        
-        // Notify parent component of score changes
-        onScoreChange?.(score);
-    }, [score, highScore, onScoreChange]);
+   // Right
+   setScore(prevScore => {
+     const newScore = prevScore + 10;
+     if (newScore > 100) {
+       setIsGameOver(true);
+     }
+     return newScore;
+   });
+   ```
 
-    // Effect to handle combo multiplier decay
-    useEffect(() => {
-        const comboTimer = setInterval(() => {
-            // Reset combo if no points scored recently
-            if (Date.now() - lastScoreTime > 3000) {
-                setComboMultiplier(1);
-            }
-        }, 1000);
+2. Event Handler Binding:
+   ```typescript
+   // Wrong
+   onClick={handleBodyClick()}  // Calls function immediately
 
-        // Cleanup timer on component unmount
-        return () => clearInterval(comboTimer);
-    }, [lastScoreTime]);
+   // Right
+   onClick={handleBodyClick}    // Passes function reference
+   ```
+# Part 2: Snake Class and State Management
 
-    // Function to add points with combo system
-    const addPoints = (basePoints) => {
-        const now = Date.now();
-        
-        // Update combo multiplier based on timing
-        if (now - lastScoreTime < 1500) {
-            setComboMultiplier(prev => Math.min(prev + 0.5, 4));
-        } else {
-            setComboMultiplier(1);
-        }
-        
-        // Calculate final points with combo
-        const points = Math.floor(basePoints * comboMultiplier);
-        
-        // Update score and timestamp
-        setScore(prev => prev + points);
-        setLastScoreTime(now);
-    };
+## Learning Objectives
+After completing this section, you will be able to:
+- Implement class-based state management in TypeScript
+- Use getters and setters for controlled property access
+- Understand encapsulation and data hiding principles
+- Work with typed interfaces and custom types
 
-    return (
-        <div className="score-board">
-            <h2>Current Score: {score}</h2>
-            <h3>High Score: {highScore}</h3>
-            <div className="combo-display">
-                {comboMultiplier > 1 && (
-                    <span>Combo: x{comboMultiplier.toFixed(1)}</span>
-                )}
-            </div>
-        </div>
-    );
-};
+## Introduction
+The Snake class is the core model of our game, managing the snake's state and behavior. This implementation demonstrates object-oriented programming principles within a React application.
 
-export default GameScore;
-```
+## Implementation
 
-To use this component in your game:
+First, let's create the coordinate interface that our Snake class will use (`SnakeGame.ts`):
 
-```javascript
-// src/components/Game.js
-import GameScore from './GameScore';
-
-function Game() {
-    const handleScoreChange = (newScore) => {
-        console.log('Score updated:', newScore);
-    };
-
-    return (
-        <div>
-            <GameScore onScoreChange={handleScoreChange} />
-            {/* Other game components */}
-        </div>
-    );
+```typescript
+// Define the structure for coordinates used throughout the game
+export interface Coordinate {
+  row: number;
+  col: number;
 }
 ```
-## Part 2: Event Handling and Custom Hooks
 
-### 2.1 Enhanced Event Handling
+Now, let's create the Snake class (`Snake.ts`):
 
-In a game, handling user input effectively is crucial. We'll implement multiple input methods and create a flexible control system.
+```typescript
+import { Coordinate } from "./SnakeGame";
 
-#### Keyboard Controls Implementation
+// Define the possible movement directions for type safety
+type SnakeMovements = "to right" | "to left" | "to bottom" | "to top";
 
-Create a new file `src/hooks/useKeyboardControls.js`:
+export default class Snake {
+  // Private properties for internal state management
+  private movement: SnakeMovements;          // Current direction of movement
+  private _headCoordinate: Coordinate;       // Position of snake's head
+  private _bodyCoordinates: Coordinate[];    // Array of all body segment positions
+  private allowMovementChange: boolean;      // Flag to prevent rapid movement changes
+  
+  // Public properties
+  justAte: boolean;                         // Flag indicating if snake just consumed food
+  readonly defaultlength: number;           // Initial length of the snake
 
-```javascript
-// src/hooks/useKeyboardControls.js
-import { useEffect, useCallback } from 'react';
+  constructor() {
+    // Initialize snake's starting state
+    this.movement = "to right";             // Start moving right
+    this._bodyCoordinates = [];             // Empty body array to be populated
+    this.defaultlength = 3;                 // Start with 3 segments
+    this._headCoordinate = {                // Invalid initial position, will be set on first access
+      row: -1,
+      col: -1,
+    };
+    this.allowMovementChange = true;        // Allow first movement change
+    this.justAte = false;                   // Start without eating
+  }
 
-// Custom hook to handle keyboard controls
-const useKeyboardControls = (onDirectionChange) => {
-    // Memoize the handler to prevent unnecessary re-renders
-    const handleKeyPress = useCallback((event) => {
-        // Prevent default behavior for arrow keys
-        if (event.key.startsWith('Arrow')) {
-            event.preventDefault();
-        }
+  // Get current snake length
+  get length() {
+    return this._bodyCoordinates.length;
+  }
 
-        // Map key presses to directions
-        switch(event.key) {
-            case 'ArrowUp':
-            case 'w':
-            case 'W':
-                onDirectionChange({ x: 0, y: -1 });
-                break;
-            case 'ArrowDown':
-            case 's':
-            case 'S':
-                onDirectionChange({ x: 0, y: 1 });
-                break;
-            case 'ArrowLeft':
-            case 'a':
-            case 'A':
-                onDirectionChange({ x: -1, y: 0 });
-                break;
-            case 'ArrowRight':
-            case 'd':
-            case 'D':
-                onDirectionChange({ x: 1, y: 0 });
-                break;
-            default:
-                break;
-        }
-    }, [onDirectionChange]); // Only recreate if onDirectionChange changes
+  // Get and initialize body coordinates if needed
+  get bodyCoordinates() {
+    if (this._bodyCoordinates.length === 0) {
+      // Initialize snake body at start position
+      const initialPoint: Coordinate = {
+        row: 1,
+        col: 1,
+      };
+      // Create default-length snake body
+      for (let i = 1; i <= this.defaultlength; i++) {
+        this._bodyCoordinates.push({
+          row: initialPoint.row,
+          col: initialPoint.col * i,
+        });
+      }
+    }
+    return this._bodyCoordinates;
+  }
 
-    // Set up and clean up event listeners
-    useEffect(() => {
-        window.addEventListener('keydown', handleKeyPress);
-        // Cleanup to prevent memory leaks
-        return () => window.removeEventListener('keydown', handleKeyPress);
-    }, [handleKeyPress]);
-};
+  // Protected setter for body coordinates
+  private set bodyCoordinates(newSnakeCoords: Coordinate[]) {
+    this._bodyCoordinates = newSnakeCoords;
+  }
 
-export default useKeyboardControls;
+  // Get and initialize head coordinate if needed
+  get headCoordinate() {
+    if (this._headCoordinate.row < 0 || this._headCoordinate.col < 0) {
+      // Set head to last body segment if not initialized
+      this._headCoordinate = this.bodyCoordinates[this.length - 1];
+    }
+    return this._headCoordinate;
+  }
+
+  // Protected setter for head coordinate
+  private set headCoordinate(newCoord: Coordinate) {
+    this._headCoordinate = newCoord;
+  }
+
+  // Handle movement direction changes
+  changeMovement(newMove: SnakeMovements) {
+    // Prevent movement change if not allowed
+    if (!this.allowMovementChange) {
+      return;
+    }
+
+    // Prevent 180-degree turns by checking for opposing directions
+    const rowOpposite =
+      (newMove === "to bottom" && this.movement === "to top") ||
+      (newMove === "to top" && this.movement === "to bottom");
+    const columnOpposite =
+      (newMove === "to right" && this.movement === "to left") ||
+      (newMove === "to left" && this.movement === "to right");
+
+    if (rowOpposite || columnOpposite) {
+      // Ignore opposing movement requests
+      return;
+    }
+
+    // Update movement direction and lock changes temporarily
+    this.movement = newMove;
+    this.allowMovementChange = false;
+  }
+
+  // Check if snake can eat food at given coordinate
+  private canEat(nextHead: Coordinate, foodCoord: Coordinate) {
+    return nextHead.col === foodCoord.col && nextHead.row === foodCoord.row;
+  }
+
+  // Move the snake and handle food consumption
+  move(foodCoord: Coordinate) {
+    // Calculate next head position
+    let nextHead: Coordinate = { ...this.headCoordinate };
+
+    // Update head position based on current movement direction
+    switch (this.movement) {
+      case "to right":
+        nextHead = {
+          ...nextHead,
+          col: this.headCoordinate.col + 1,
+        };
+        break;
+      case "to left":
+        nextHead = {
+          ...nextHead,
+          col: this.headCoordinate.col - 1,
+        };
+        break;
+      case "to top":
+        nextHead = {
+          ...nextHead,
+          row: this.headCoordinate.row - 1,
+        };
+        break;
+      case "to bottom":
+        nextHead = {
+          ...nextHead,
+          row: this.headCoordinate.row + 1,
+        };
+        break;
+      default:
+        throw new Error(`Snake movement is invalid: ${this.movement}`);
+    }
+
+    if (this.canEat(nextHead, foodCoord)) {
+      // Grow snake by adding new head without removing tail
+      const newSnakeCoordinates = [...this.bodyCoordinates];
+      this.headCoordinate = nextHead;
+      newSnakeCoordinates.push(this.headCoordinate);
+      this.bodyCoordinates = newSnakeCoordinates;
+      this.allowMovementChange = true;
+      this.justAte = true;
+    } else {
+      // Move snake by removing tail and adding new head
+      const newSnakeCoordinates = this.bodyCoordinates.slice(1);
+      this.headCoordinate = nextHead;
+      newSnakeCoordinates.push(this.headCoordinate);
+      this.bodyCoordinates = newSnakeCoordinates;
+      this.allowMovementChange = true;
+      this.justAte = false;
+    }
+  }
+}
 ```
 
-#### Touch Controls Component
+## Code Analysis
 
-Create a new file `src/components/TouchControls.js`:
+### Class Structure
+The Snake class demonstrates several OOP principles:
 
-```javascript
-// src/components/TouchControls.js
-import React, { useCallback } from 'react';
+1. **Encapsulation**:
+   - Private properties (`_headCoordinate`, `_bodyCoordinates`) protect internal state
+   - Public getters and setters control access to these properties
+   - Private helper methods (`canEat`) handle internal logic
 
-const TouchControls = ({ onDirectionChange }) => {
-    // Style constants
-    const buttonStyle = {
-        width: '60px',
-        height: '60px',
-        borderRadius: '30px',
-        backgroundColor: '#4CAF50',  // Green background
-        border: 'none',
-        color: 'white',
-        fontSize: '24px',
-        touchAction: 'manipulation', // Optimize for touch
-        userSelect: 'none',         // Prevent text selection
-        margin: '5px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-        transition: 'transform 0.1s ease-in-out'
+2. **State Management**:
+   - Immutable updates to coordinates using spread operator
+   - Controlled state modifications through setters
+   - State validation in getters
+
+3. **Type Safety**:
+   - Use of TypeScript interfaces (`Coordinate`)
+   - Custom type definitions (`SnakeMovements`)
+   - Strict typing for all properties and methods
+
+### Movement Logic
+The movement system shows several important patterns:
+
+1. **Direction Control**:
+   ```typescript
+   changeMovement(newMove: SnakeMovements) {
+     if (!this.allowMovementChange) {
+       return;
+     }
+     // ... direction validation ...
+     this.movement = newMove;
+     this.allowMovementChange = false;
+   }
+   ```
+   - Prevents rapid direction changes
+   - Validates movement to prevent illegal turns
+   - Uses type-safe movement directions
+
+2. **Movement Implementation**:
+   ```typescript
+   move(foodCoord: Coordinate) {
+     let nextHead: Coordinate = { ...this.headCoordinate };
+     // ... calculate new position ...
+     if (this.canEat(nextHead, foodCoord)) {
+       // Growth logic
+     } else {
+       // Movement logic
+     }
+   }
+   ```
+   - Immutable state updates
+   - Separate growth and movement logic
+   - Coordinate validation
+
+## Exercises
+
+1. State Management Enhancement:
+   - Add a `speed` property that increases as the snake grows
+   - Implement a method to reset the snake to its initial state
+   - Add validation to prevent the snake from moving outside the game bounds
+
+2. Movement System Extension:
+   - Implement diagonal movement options
+   - Add a method to calculate the snake's current direction
+   - Create a method to predict the next N positions
+
+3. Collision Detection:
+   - Add a method to check if the snake will collide with itself
+   - Implement a method to check if a move is legal
+   - Create a method to find safe movement options
+
+## Common Pitfalls
+
+1. State Mutation:
+   ```typescript
+   // Wrong
+   this._bodyCoordinates.push(newSegment);  // Directly mutates state
+
+   // Right
+   this.bodyCoordinates = [...this._bodyCoordinates, newSegment];  // Immutable update
+   ```
+
+2. Coordinate Handling:
+   ```typescript
+   // Wrong
+   let nextHead = this.headCoordinate;  // Creates reference, not copy
+
+   // Right
+   let nextHead = { ...this.headCoordinate };  // Creates new object
+   ```
+# Part 3: Game Board and Canvas Rendering
+
+## Learning Objectives
+After completing this section, you will be able to:
+- Work with React's useRef hook for canvas manipulation
+- Handle keyboard events in React components
+- Manage component lifecycle with useEffect
+- Pass state and callbacks between components
+- Work with HTML Canvas in React
+
+## Introduction
+The SnakeBoard component serves as the visual interface for our game, handling canvas rendering and user input. This component demonstrates important React concepts like refs, effects, and event handling.
+
+## Implementation
+
+Let's create `SnakeBoard.tsx`:
+
+```typescript
+import { useRef, useEffect } from "react";
+import { SnakeGameEngine } from "./SnakeGame";
+import "./SnakesBoardStyles.css";
+
+// Define the props interface for type safety
+interface SnakeGameBoard {
+  isPlaying: boolean;                 // Controls game pause state
+  setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;  // Function to update pause state
+  externalScore: number;              // Current game score
+  setScore: React.Dispatch<React.SetStateAction<number>>;       // Function to update score
+  setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>; // Function to end game
+}
+
+export default function SnakeBoard({
+  isPlaying,
+  setIsPlaying,
+  externalScore,
+  setScore,
+  setIsGameOver,
+}: SnakeGameBoard) {
+  // Refs for canvas and rendering context
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const context = useRef<CanvasRenderingContext2D | null>(null);
+
+  // Ref for game engine instance
+  const snakes = useRef<SnakeGameEngine | null>(null);
+
+  // Define canvas size
+  const canvasSidesLength = 500; // 500px square canvas
+
+  // Setup effect - runs once on component mount
+  useEffect(() => {
+    // Validate canvas ref
+    if (canvasRef.current === null) {
+      throw new Error("canvasRef is not used");
+    }
+
+    // Initialize canvas dimensions
+    canvasRef.current.width = canvasSidesLength;
+    canvasRef.current.height = canvasSidesLength;
+    
+    // Get rendering context
+    context.current = canvasRef.current.getContext("2d");
+
+    if (context.current) {
+      const ctx = context.current;
+      
+      // Initialize game engine with all necessary props
+      snakes.current = new SnakeGameEngine(
+        ctx,
+        canvasSidesLength,
+        externalScore,
+        setScore,
+        setIsGameOver,
+        isPlaying
+      );
+      const snakeGame = snakes.current;
+
+      // Setup keyboard event handlers
+      window.onkeydown = (e) => {
+        switch (e.key) {
+          case "w":           // W key for up
+          case "ArrowUp":     // Up arrow for up
+            snakeGame.snake.changeMovement("to top");
+            break;
+          case "s":           // S key for down
+          case "ArrowDown":   // Down arrow for down
+            snakeGame.snake.changeMovement("to bottom");
+            break;
+          case "d":           // D key for right
+          case "ArrowRight":  // Right arrow for right
+            snakeGame.snake.changeMovement("to right");
+            break;
+          case "a":           // A key for left
+          case "ArrowLeft":   // Left arrow for left
+            snakeGame.snake.changeMovement("to left");
+            break;
+          case "Escape":      // Escape key to toggle pause
+            setIsPlaying((prevIsPlaying) => {
+              return !prevIsPlaying;
+            });
+            break;
+          default:
+            break;
+        }
+      };
+    }
+
+    // Cleanup function to remove refs on unmount
+    return () => {
+      canvasRef.current = null;
+      context.current = null;
+      snakes.current = null;
+    };
+  }, []); // Empty dependency array means this runs once on mount
+
+  // Effect to handle game animation state changes
+  useEffect(() => {
+    if (snakes.current) {
+      snakes.current.animate(isPlaying);
+    }
+  }, [isPlaying]); // Re-run when isPlaying changes
+
+  return (
+    <div>
+      <canvas id="game-canvas" ref={canvasRef}></canvas>
+    </div>
+  );
+}
+```
+
+And its associated CSS (`SnakesBoardStyles.css`):
+
+```css
+#game-canvas {
+  display: block;
+  outline: 10px solid #61a3ba;
+  margin-inline: auto;
+  margin-block: 1.5rem;
+  background-color: white;
+}
+```
+
+## Code Analysis
+
+### React Hooks Usage
+
+1. **useRef**:
+   ```typescript
+   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+   const context = useRef<CanvasRenderingContext2D | null>(null);
+   const snakes = useRef<SnakeGameEngine | null>(null);
+   ```
+   - Used for mutable references that don't trigger re-renders
+   - Maintains references to DOM elements and class instances
+   - Provides type safety with TypeScript generics
+
+2. **useEffect**:
+   ```typescript
+   useEffect(() => {
+     // Setup code
+     return () => {
+       // Cleanup code
+     };
+   }, []);
+   ```
+   - Handles component lifecycle events
+   - Manages side effects like event listeners
+   - Provides cleanup functionality
+
+### Event Handling
+
+1. **Keyboard Controls**:
+   ```typescript
+   window.onkeydown = (e) => {
+     switch (e.key) {
+       case "w":
+       case "ArrowUp":
+         snakeGame.snake.changeMovement("to top");
+         break;
+       // ... other cases
+     }
+   };
+   ```
+   - Handles multiple key options for each direction
+   - Updates game state through the engine
+   - Includes pause functionality
+
+2. **Animation Control**:
+   ```typescript
+   useEffect(() => {
+     if (snakes.current) {
+       snakes.current.animate(isPlaying);
+     }
+   }, [isPlaying]);
+   ```
+   - Responds to play/pause state changes
+   - Manages game animation loop
+   - Controlled through props
+
+### Canvas Management
+
+1. **Canvas Setup**:
+   ```typescript
+   canvasRef.current.width = canvasSidesLength;
+   canvasRef.current.height = canvasSidesLength;
+   context.current = canvasRef.current.getContext("2d");
+   ```
+   - Sets explicit dimensions
+   - Obtains rendering context
+   - Prepares for game rendering
+
+## Exercises
+
+1. Event Handling Enhancement:
+   - Add touch/swipe controls for mobile devices
+   - Implement WASD key alternatives
+   - Add a key to instantly end the game
+
+2. Canvas Improvements:
+   - Add a grid overlay option
+   - Implement a background pattern
+   - Add visual effects when the snake eats food
+
+3. Game Controls:
+   - Add a speed control system
+   - Implement a pause animation
+   - Create a debug mode toggle
+
+## Common Pitfalls
+
+1. Effect Dependencies:
+   ```typescript
+   // Wrong
+   useEffect(() => {
+     // Using props or state without dependencies
+   }, []); 
+
+   // Right
+   useEffect(() => {
+     // Include used props/state in dependencies
+   }, [isPlaying, externalScore]); 
+   ```
+
+2. Event Listener Cleanup:
+   ```typescript
+   // Wrong
+   useEffect(() => {
+     window.onkeydown = handleKeyPress;
+   }, []);
+
+   // Right
+   useEffect(() => {
+     window.onkeydown = handleKeyPress;
+     return () => {
+       window.onkeydown = null;
+     };
+   }, []);
+   ```
+# Part 4: Game Engine and Core Logic
+
+## Learning Objectives
+After completing this section, you will be able to:
+- Implement a game engine using TypeScript classes
+- Manage complex state transitions and game logic
+- Work with Canvas rendering techniques
+- Handle collision detection and boundary checking
+- Implement game scoring and difficulty progression
+
+## Introduction
+The SnakeGameEngine class is the heart of our game, managing game state, rendering, and core game mechanics. This implementation shows how to structure complex game logic while maintaining clean separation of concerns.
+
+```typescript
+import Snake from "./Snake";
+
+// Define the possible cell states in the game grid
+type Cell = "snake" | "food" | null;
+
+// Interface for coordinate positions
+export interface Coordinate {
+  row: number;
+  col: number;
+}
+
+export class SnakeGameEngine {
+  // Private instance variables for game state
+  private context: CanvasRenderingContext2D;      // Canvas context for rendering
+  private boardSidesLength: number;               // Size of the game board
+  private numOfRowsAndCols: number;               // Grid dimensions
+  private _gameBoard: Cell[][];                   // Game board state matrix
+  private _foodCoordinate: Coordinate;            // Current food position
+  private readonly staggerFrame: number;          // Controls game speed
+  private currentFrameCount: number;              // Current frame counter
+
+  // Score and game state management
+  private externalScore: number;                  // Current game score
+  private setScore: React.Dispatch<React.SetStateAction<number>>;
+  private setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
+  private internalPlayState: boolean;             // Playing/paused state
+
+  // Snake instance
+  snake: Snake;                                   // The player's snake
+
+  constructor(
+    context: CanvasRenderingContext2D,
+    boardSidesLength: number,
+    externalScore: number,
+    setScore: React.Dispatch<React.SetStateAction<number>>,
+    setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>,
+    isPlaying: boolean
+  ) {
+    // Initialize rendering context and board dimensions
+    this.context = context;
+    this.boardSidesLength = boardSidesLength;
+    
+    // Create new snake instance
+    this.snake = new Snake();
+    
+    // Initialize food position (invalid position triggers random placement)
+    this._foodCoordinate = {
+      row: -1,
+      col: -1,
     };
 
-    // Memoized direction handlers
-    const handleDirection = useCallback((direction) => {
-        return (e) => {
-            e.preventDefault();  // Prevent default touch behavior
-            onDirectionChange(direction);
-        };
-    }, [onDirectionChange]);
-
-    return (
-        <div style={{
-            position: 'absolute',
-            bottom: '20px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'grid',
-            gridTemplateAreas: `
-                '. up .'
-                'left . right'
-                '. down .'
-            `,
-            gap: '10px',
-            padding: '10px'
-        }}>
-            <button
-                style={{ ...buttonStyle, gridArea: 'up' }}
-                onTouchStart={handleDirection({ x: 0, y: -1 })}
-                aria-label="Up"
-            >↑</button>
-            <button
-                style={{ ...buttonStyle, gridArea: 'down' }}
-                onTouchStart={handleDirection({ x: 0, y: 1 })}
-                aria-label="Down"
-            >↓</button>
-            <button
-                style={{ ...buttonStyle, gridArea: 'left' }}
-                onTouchStart={handleDirection({ x: -1, y: 0 })}
-                aria-label="Left"
-            >←</button>
-            <button
-                style={{ ...buttonStyle, gridArea: 'right' }}
-                onTouchStart={handleDirection({ x: 1, y: 0 })}
-                aria-label="Right"
-            >→</button>
-        </div>
-    );
-};
-
-export default TouchControls;
-```
-
-### 2.2 Custom Hooks Development
-
-Let's create several custom hooks to manage game state and behavior.
-
-#### Game State Hook
-
-Create a new file `src/hooks/useGameState.js`:
-
-```javascript
-// src/hooks/useGameState.js
-import { useState, useCallback, useEffect } from 'react';
-
-const useGameState = (initialConfig = {}) => {
-    // Game state
-    const [gameState, setGameState] = useState({
-        status: 'READY',  // READY, PLAYING, PAUSED, GAME_OVER
-        score: 0,
-        speed: initialConfig.speed || 1,
-        grid: initialConfig.grid || { width: 20, height: 20 },
-        snake: {
-            head: [10, 10],
-            tail: [],
-            direction: { x: 1, y: 0 }
-        },
-        food: [15, 15]
-    });
-
-    // History for undo feature - store last 10 states
-    const [history, setHistory] = useState([]);
+    // Set up game board configuration
+    this.numOfRowsAndCols = 26;                 // 26x26 grid
+    this._gameBoard = [];                       // Empty game board initially
     
-    // Memoized state updaters
-    const updateScore = useCallback((newScore) => {
-        setGameState(prev => ({
-            ...prev,
-            score: newScore
-        }));
-    }, []);
+    // Set up scoring system
+    this.externalScore = externalScore;
+    this.setScore = setScore;
+    this.setIsGameOver = setIsGameOver;
 
-    const updateSnake = useCallback((newHead, newTail) => {
-        setGameState(prev => {
-            const newState = {
-                ...prev,
-                snake: {
-                    ...prev.snake,
-                    head: newHead,
-                    tail: newTail
-                }
-            };
-            
-            // Add to history
-            setHistory(prevHistory => [
-                ...prevHistory.slice(-9),
-                { ...prev }
-            ]);
-            
-            return newState;
-        });
-    }, []);
+    // Initialize animation control
+    this.currentFrameCount = 0;
+    this.staggerFrame = 8;                      // Update every 8 frames
+    
+    // Set initial play state
+    this.internalPlayState = isPlaying;
+  }
 
-    // Game status management
-    const startGame = useCallback(() => {
-        setGameState(prev => ({
-            ...prev,
-            status: 'PLAYING'
-        }));
-    }, []);
+  // Calculate current score based on snake length
+  get score() {
+    if (this.snake.length === 0) {
+      return 0;
+    }
+    return this.snake.length * 10 - this.snake.defaultlength * 10;
+  }
 
-    const pauseGame = useCallback(() => {
-        setGameState(prev => ({
-            ...prev,
-            status: 'PAUSED'
-        }));
-    }, []);
+  // Initialize or get current game board
+  private get gameBoard(): Cell[][] {
+    if (this._gameBoard.length === 0) {
+      // Create empty game board if not initialized
+      const nRows = this.numOfRowsAndCols;
+      const nCols = this.numOfRowsAndCols;
 
-    const endGame = useCallback(() => {
-        setGameState(prev => ({
-            ...prev,
-            status: 'GAME_OVER'
-        }));
-    }, []);
+      for (let i = 0; i < nRows; i++) {
+        this._gameBoard.push(Array.from(Array(nCols)).fill(null));
+      }
+    }
 
-    // Undo last move (if possible)
-    const undoMove = useCallback(() => {
-        if (history.length > 0) {
-            const lastState = history[history.length - 1];
-            setGameState(lastState);
-            setHistory(prev => prev.slice(0, -1));
-            return true;
+    return this._gameBoard;
+  }
+
+  // Set new game board state
+  private set gameBoard(newGameBoard: Cell[][]) {
+    this._gameBoard = newGameBoard;
+  }
+
+  // Get current food position or generate new one
+  private get foodCoordinate() {
+    // Helper function to check if food position overlaps with snake
+    const foodCoordInSnakeCoords = (foodRow: number, foodCol: number) => {
+      const match = this.snake.bodyCoordinates.find((snakeCoord) => {
+        return snakeCoord.col === foodCol && snakeCoord.row === foodRow;
+      });
+      return match !== undefined;
+    };
+
+    // Generate new food position if needed
+    if (this._foodCoordinate.row < 0 || this._foodCoordinate.col < 0) {
+      let randRow = Math.floor(Math.random() * this.numOfRowsAndCols);
+      let randCol = Math.floor(Math.random() * this.numOfRowsAndCols);
+
+      // Ensure food doesn't spawn on snake
+      while (foodCoordInSnakeCoords(randRow, randCol)) {
+        randRow = Math.floor(Math.random() * this.numOfRowsAndCols);
+        randCol = Math.floor(Math.random() * this.numOfRowsAndCols);
+      }
+
+      this._foodCoordinate = {
+        row: randRow,
+        col: randCol,
+      };
+    }
+
+    return this._foodCoordinate;
+  }
+
+  // Set new food position
+  private set foodCoordinate(newCoord: Coordinate) {
+    // Helper function to check if food position overlaps with snake
+    const foodCoordInSnakeCoords = (foodRow: number, foodCol: number) => {
+      const match = this.snake.bodyCoordinates.find((snakeCoord) => {
+        return snakeCoord.col === foodCol && snakeCoord.row === foodRow;
+      });
+      return match !== undefined;
+    };
+
+    // Generate random position if invalid coordinates provided
+    if (newCoord.row < 0 || newCoord.col < 0) {
+      let randRow = Math.floor(Math.random() * this.numOfRowsAndCols);
+      let randCol = Math.floor(Math.random() * this.numOfRowsAndCols);
+
+      // Ensure food doesn't spawn on snake
+      while (foodCoordInSnakeCoords(randRow, randCol)) {
+        randRow = Math.floor(Math.random() * this.numOfRowsAndCols);
+        randCol = Math.floor(Math.random() * this.numOfRowsAndCols);
+      }
+
+      this._foodCoordinate = {
+        row: randRow,
+        col: randCol,
+      };
+    } else {
+      this._foodCoordinate = newCoord;
+    }
+  }
+
+  // Render the game grid
+  private generateGrid() {
+    // Calculate cell dimensions
+    const cellWidth = this.boardSidesLength / this.numOfRowsAndCols;
+    const cellHeight = this.boardSidesLength / this.numOfRowsAndCols;
+
+    // Draw each cell
+    this.gameBoard.forEach((row, rowIndex) => {
+      row.forEach((cell, colIndex) => {
+        // Set cell color based on content
+        switch (cell) {
+          case "snake":
+            this.context.fillStyle = "#A2C579";  // Green for snake
+            break;
+          case "food":
+            this.context.fillStyle = "salmon";    // Salmon for food
+            break;
+          case null:
+            this.context.fillStyle = "white";     // White for empty cells
+            break;
         }
-        return false;
-    }, [history]);
-
-    // Collision detection
-    const checkCollision = useCallback(() => {
-        const head = gameState.snake.head;
-        const grid = gameState.grid;
-
-        // Check wall collision
-        if (head[0] < 0 || head[0] >= grid.width ||
-            head[1] < 0 || head[1] >= grid.height) {
-            return true;
-        }
-
-        // Check self collision
-        return gameState.snake.tail.some(segment =>
-            segment[0] === head[0] && segment[1] === head[1]
+        // Draw the cell
+        this.context.fillRect(
+          colIndex * cellWidth,
+          rowIndex * cellHeight,
+          cellWidth,
+          cellHeight
         );
-    }, [gameState.snake.head, gameState.snake.tail, gameState.grid]);
+      });
+    });
+  }
 
-    return {
-        gameState,
-        updateScore,
-        updateSnake,
-        startGame,
-        pauseGame,
-        endGame,
-        undoMove,
-        checkCollision
-    };
-};
-
-export default useGameState;
-```
-
-#### Game Loop Hook
-
-Create a new file `src/hooks/useGameLoop.js`:
-
-```javascript
-// src/hooks/useGameLoop.js
-import { useEffect, useRef, useCallback } from 'react';
-
-const useGameLoop = (onTick, fps = 10) => {
-    // Reference for animation frame
-    const frameRef = useRef();
-    // Track last update time
-    const lastUpdateRef = useRef(0);
-    // Calculate frame interval based on FPS
-    const frameInterval = 1000 / fps;
-
-    // Game loop function
-    const gameLoop = useCallback((timestamp) => {
-        // Calculate time since last update
-        const deltaTime = timestamp - lastUpdateRef.current;
-
-        // Update if enough time has passed
-        if (deltaTime >= frameInterval) {
-            onTick(deltaTime);
-            lastUpdateRef.current = timestamp;
-        }
-
-        // Schedule next frame
-        frameRef.current = requestAnimationFrame(gameLoop);
-    }, [onTick, frameInterval]);
-
-    // Set up and clean up game loop
-    useEffect(() => {
-        frameRef.current = requestAnimationFrame(gameLoop);
-        
-        return () => {
-            if (frameRef.current) {
-                cancelAnimationFrame(frameRef.current);
-            }
-        };
-    }, [gameLoop]);
-};
-
-export default useGameLoop;
-```
-
-### 2.3 Implementing Game Controls
-
-Now let's tie everything together in our main Game component:
-
-```javascript
-// src/components/Game.js
-import React, { useCallback } from 'react';
-import { useHistory } from 'react-router-dom';
-import useKeyboardControls from '../hooks/useKeyboardControls';
-import useGameState from '../hooks/useGameState';
-import useGameLoop from '../hooks/useGameLoop';
-import TouchControls from './TouchControls';
-
-const Game = () => {
-    const history = useHistory();
-    const {
-        gameState,
-        updateScore,
-        updateSnake,
-        startGame,
-        pauseGame,
-        endGame,
-        checkCollision
-    } = useGameState();
-
-    // Handle direction changes
-    const handleDirectionChange = useCallback(({ x, y }) => {
-        if (gameState.status === 'PLAYING') {
-            // Prevent 180-degree turns
-            const currentDir = gameState.snake.direction;
-            if (Math.abs(x) !== Math.abs(currentDir.x) ||
-                Math.abs(y) !== Math.abs(currentDir.y)) {
-                updateSnake(gameState.snake.head, gameState.snake.tail, { x, y });
-            }
-        }
-    }, [gameState.status, gameState.snake, updateSnake]);
-
-    // Set up keyboard controls
-    useKeyboardControls(handleDirectionChange);
-
-    // Game loop logic
-    useGameLoop((deltaTime) => {
-        if (gameState.status !== 'PLAYING') return;
-
-        // Move snake
-        const head = [...gameState.snake.head];
-        head[0] += gameState.snake.direction.x;
-        head[1] += gameState.snake.direction.y;
-
-        // Check collisions
-        if (checkCollision()) {
-            endGame();
-            history.push(`/game-over/${gameState.score}`);
-            return;
-        }
-
-        // Update snake position
-        updateSnake(head, gameState.snake.tail);
-    }, gameState.speed * 5); // Adjust speed
-
-    return (
-        <div className="game-container">
-            {/* Game board rendering */}
-            <div className="game-board">
-                {/* Render snake and food components */}
-            </div>
-            
-            {/* Touch controls for mobile */}
-            <TouchControls onDirectionChange={handleDirectionChange} />
-            
-            {/* Game status display */}
-            <div className="game-status">
-                <p>Score: {gameState.score}</p>
-                <p>Status: {gameState.status}</p>
-            </div>
-            
-            {/* Game controls */}
-            <div className="game-controls">
-                <button onClick={startGame}>Start</button>
-                <button onClick={pauseGame}>Pause</button>
-            </div>
-        </div>
-    );
-};
-
-export default Game;
-```
-
-# Common Hook Issues and Solutions
-
-## 1. Infinite Loop in useEffect
-### Symptom:
-```javascript
-// Component keeps re-rendering endlessly
-useEffect(() => {
-    setCount(count + 1);
-}, [count]);  // Problem: count dependency causes infinite updates
-```
-
-### Solution:
-```javascript
-// Use functional update to avoid dependency on count
-useEffect(() => {
-    setCount(prevCount => prevCount + 1);
-}, []);  // Empty dependency array
-```
-
-### Prevention Tips:
-- Use the dependency array ESLint warnings as guidance
-- Use functional updates for state changes based on previous state
-- Consider if the effect really needs to run on every change
-
-## 2. Stale Closures
-### Symptom:
-```javascript
-function GameComponent() {
-    const [score, setScore] = useState(0);
-    
-    useEffect(() => {
-        const timer = setInterval(() => {
-            // Problem: timer always sees initial score value
-            setScore(score + 1);
-        }, 1000);
-        
-        return () => clearInterval(timer);
-    }, []); // Missing dependency
-}
-```
-
-### Solution:
-```javascript
-function GameComponent() {
-    const [score, setScore] = useState(0);
-    
-    useEffect(() => {
-        const timer = setInterval(() => {
-            // Solution: Use functional update
-            setScore(prevScore => prevScore + 1);
-        }, 1000);
-        
-        return () => clearInterval(timer);
-    }, []); // Empty dependency array is now correct
-}
-```
-
-## 3. Race Conditions with Async Operations
-### Symptom:
-```javascript
-function GameComponent() {
-    const [gameState, setGameState] = useState(null);
-    
-    useEffect(() => {
-        let isMounted = true;
-        
-        async function fetchGameState() {
-            const response = await fetchData();
-            // Problem: Component might be unmounted
-            setGameState(response);
-        }
-        
-        fetchGameState();
-    }, []);
-}
-```
-
-### Solution:
-```javascript
-function GameComponent() {
-    const [gameState, setGameState] = useState(null);
-    
-    useEffect(() => {
-        let isMounted = true;
-        
-        async function fetchGameState() {
-            const response = await fetchData();
-            // Only update if component is still mounted
-            if (isMounted) {
-                setGameState(response);
-            }
-        }
-        
-        fetchGameState();
-        
-        // Cleanup function
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-}
-```
-
-## 4. Issues with Object/Array Dependencies
-### Symptom:
-```javascript
-// Hook re-runs unnecessarily because position object is recreated each render
-useEffect(() => {
-    checkCollision();
-}, [{ x: snake.x, y: snake.y }]);  // New object each time
-```
-
-### Solution:
-```javascript
-// Use individual primitives as dependencies
-useEffect(() => {
-    checkCollision();
-}, [snake.x, snake.y]);  // Stable primitive values
-```
-
-## 5. Memory Leaks in useEffect
-### Symptom:
-```javascript
-function GameLoop() {
-    useEffect(() => {
-        const gameLoop = setInterval(() => {
-            // Game logic
-        }, 100);
-        // Problem: Missing cleanup
-    }, []);
-}
-```
-
-### Solution:
-```javascript
-function GameLoop() {
-    useEffect(() => {
-        const gameLoop = setInterval(() => {
-            // Game logic
-        }, 100);
-        
-        // Cleanup function prevents memory leaks
-        return () => {
-            clearInterval(gameLoop);
-        };
-    }, []);
-}
-```
-
-## 6. Custom Hook Order Violations
-### Symptom:
-```javascript
-function GameComponent() {
-    if (isGameActive) {
-        // Problem: Conditional hook call
-        useGameLoop();
+  // Update food position on the board
+  private setFoodOnBoard() {
+    // Reset food position if snake just ate
+    if (this.snake.justAte) {
+      this.foodCoordinate = {
+        row: -1,
+        col: -1,
+      };
     }
-}
-```
 
-### Solution:
-```javascript
-function GameComponent() {
-    // Always call hook
-    useGameLoop(isGameActive);
-}
+    // Place food on board
+    this.gameBoard[this.foodCoordinate.row][this.foodCoordinate.col] = "food";
+  }
 
-// Move conditional logic inside the hook
-function useGameLoop(isActive) {
-    useEffect(() => {
-        if (!isActive) return;
-        
-        // Game loop logic
-    }, [isActive]);
-}
-```
+  // Update snake position on the board
+  private setSnakeOnBoard() {
+    // Clear board and add snake positions
+    const newBoard = this.gameBoard.map((row) => row.fill(null));
+    this.snake.bodyCoordinates.forEach((snakeCoord) => {
+      newBoard[snakeCoord.row][snakeCoord.col] = "snake";
+    });
+    this.gameBoard = newBoard;
+  }
 
-## Debugging Techniques
+  // Update and render game state
+  private renderBoard() {
+    this.setSnakeOnBoard();
+    this.setFoodOnBoard();
+    this.generateGrid();
+  }
 
-1. Use the React DevTools Profiler:
-```javascript
-// Add display names to custom hooks for better debugging
-useGameLoop.displayName = 'useGameLoop';
-```
-
-2. Add Debug Logging:
-```javascript
-function useGameState() {
-    useEffect(() => {
-        console.log('Game state changed:', gameState);
-    }, [gameState]);
-}
-```
-
-3. Custom Hook Testing:
-```javascript
-// Create test wrapper for hooks
-function renderHook(hook) {
-    let result;
-    function TestComponent() {
-        result = hook();
-        return null;
-    }
-    render(<TestComponent />);
-    return result;
-}
-
-// Usage
-test('useGameState', () => {
-    const { result } = renderHook(() => useGameState());
-    expect(result.current.score).toBe(0);
-});
-```
-
-## Common Error Messages and Solutions
-
-1. "Cannot update a component while rendering a different component":
-```javascript
-// Problem
-const Child = ({ onMount }) => {
-    useEffect(() => {
-        onMount();  // Directly calling parent state setter
-    }, []);
-};
-
-// Solution
-const Child = ({ onMount }) => {
-    useEffect(() => {
-        // Delay state update to next tick
-        setTimeout(onMount, 0);
-    }, []);
-};
-```
-
-2. "Too many re-renders":
-```javascript
-// Problem
-const [count, setCount] = useState(0);
-setCount(count + 1);  // Called during render
-
-// Solution
-const [count, setCount] = useState(0);
-useEffect(() => {
-    setCount(count + 1);
-}, []);  // Only run once after mount
-```
-
-Remember:
-- Always follow the Rules of Hooks
-- Use the React DevTools for debugging
-- Check dependency arrays carefully
-- Clean up side effects
-- Test hooks in isolation
-- Use ESLint with `eslint-plugin-react-hooks`
-
-# Part 3: React Router Integration
-
-> **Important**: Each code block starts with a comment showing its file location in the project structure. Create any necessary folders and save each file exactly where indicated.
-
-# Part 3: React Router Integration
-
-## 3.1 Setting up the Navigation Structure
-
-First, let's create our main navigation container and different game screens.
-
-```javascript
-// src/App.js
-import React from 'react';
-import { 
-    BrowserRouter as Router,
-    Route,
-    Switch,
-    Redirect
-} from 'react-router-dom';
-
-// Import our screen components
-import MainMenu from './screens/MainMenu';
-import Game from './screens/Game';
-import GameOver from './screens/GameOver';
-import Settings from './screens/Settings';
-import Tutorial from './screens/Tutorial';
-import HighScores from './screens/HighScores';
-
-// Import our context providers
-import { GameStateProvider } from './contexts/GameStateContext';
-import { SettingsProvider } from './contexts/SettingsContext';
-
-const App = () => {
-    return (
-        <SettingsProvider>
-            <GameStateProvider>
-                <Router>
-                    <div className="game-container">
-                        <Switch>
-                            {/* Main Menu Route */}
-                            <Route exact path="/" component={MainMenu} />
-                            
-                            {/* Active Game Route */}
-                            <Route exact path="/play" component={Game} />
-                            
-                            {/* Game Over Route with score parameter */}
-                            <Route path="/game-over/:score" component={GameOver} />
-                            
-                            {/* Settings Route */}
-                            <Route path="/settings" component={Settings} />
-                            
-                            {/* Tutorial Route with optional step parameter */}
-                            <Route path="/tutorial/:step?" component={Tutorial} />
-                            
-                            {/* High Scores Route with optional filter */}
-                            <Route path="/scores/:filter?" component={HighScores} />
-                            
-                            {/* Catch unknown routes and redirect to main menu */}
-                            <Redirect to="/" />
-                        </Switch>
-                    </div>
-                </Router>
-            </GameStateProvider>
-        </SettingsProvider>
-    );
-};
-
-export default App;
-```
-
-## 3.2 Implementing Game Screens
-
-### Main Menu Screen
-
-```javascript
-// src/screens/MainMenu.js
-import React from 'react';
-import { useHistory } from 'react-router-dom';
-import { useGameState } from '../hooks/useGameState';
-
-const MainMenu = () => {
-    const history = useHistory();
-    const { resetGame } = useGameState();
-
-    const handleStartGame = () => {
-        resetGame();
-        history.push('/play');
+  // Check if snake has hit the boundaries
+  private snakeIsOutOfBounds() {
+    const snakeHead = this.snake.headCoordinate;
+    const boundingArea = {
+      min: 0,
+      max: this.numOfRowsAndCols - 1,
     };
-
-    return (
-        <div className="main-menu">
-            <h1>Snake Game</h1>
-            <div className="menu-options">
-                <button 
-                    onClick={handleStartGame}
-                    className="menu-button primary"
-                >
-                    Start Game
-                </button>
-                
-                <button 
-                    onClick={() => history.push('/tutorial')}
-                    className="menu-button"
-                >
-                    How to Play
-                </button>
-                
-                <button 
-                    onClick={() => history.push('/settings')}
-                    className="menu-button"
-                >
-                    Settings
-                </button>
-                
-                <button 
-                    onClick={() => history.push('/scores')}
-                    className="menu-button"
-                >
-                    High Scores
-                </button>
-            </div>
-        </div>
-    );
-};
-
-export default MainMenu;
-```
-
-### Game Over Screen
-
-```javascript
-// src/screens/GameOver.js
-import React, { useEffect } from 'react';
-import { useHistory, useParams } from 'react-router-dom';
-import { useGameState } from '../hooks/useGameState';
-
-const GameOver = () => {
-    const history = useHistory();
-    const { score } = useParams();
-    const { updateHighScores } = useGameState();
-
-    useEffect(() => {
-        // Update high scores when component mounts
-        updateHighScores(parseInt(score));
-    }, [score, updateHighScores]);
-
-    return (
-        <div className="game-over">
-            <h1>Game Over</h1>
-            <h2>Final Score: {score}</h2>
-            
-            <div className="game-over-options">
-                <button 
-                    onClick={() => history.push('/play')}
-                    className="menu-button primary"
-                >
-                    Play Again
-                </button>
-                
-                <button 
-                    onClick={() => history.push('/')}
-                    className="menu-button"
-                >
-                    Main Menu
-                </button>
-                
-                <button 
-                    onClick={() => history.push('/scores')}
-                    className="menu-button"
-                >
-                    View High Scores
-                </button>
-            </div>
-        </div>
-    );
-};
-
-export default GameOver;
-```
-
-## 3.3 Protected Routes and Game State Management
-
-Let's create a wrapper component to handle game state persistence and route protection:
-
-```javascript
-// src/components/ProtectedGameRoute.js
-import React from 'react';
-import { Route, Redirect } from 'react-router-dom';
-import { useGameState } from '../hooks/useGameState';
-
-const ProtectedGameRoute = ({ component: Component, ...rest }) => {
-    const { gameState } = useGameState();
-
-    return (
-        <Route
-            {...rest}
-            render={props => {
-                // Check if game is in valid state to access this route
-                if (gameState.status === 'PLAYING') {
-                    return <Component {...props} />;
-                }
-
-                // Redirect to main menu if game isn't active
-                return (
-                    <Redirect
-                        to={{
-                            pathname: "/",
-                            state: { from: props.location }
-                        }}
-                    />
-                );
-            }}
-        />
-    );
-};
-
-export default ProtectedGameRoute;
-```
-
-## 3.4 Navigation Guards and State Persistence
-
-Create a hook to manage navigation state and handle interruptions:
-
-```javascript
-// src/hooks/useNavigationGuard.js
-import { useEffect } from 'react';
-import { useHistory } from 'react-router-dom';
-import { useGameState } from './useGameState';
-
-const useNavigationGuard = () => {
-    const history = useHistory();
-    const { gameState } = useGameState();
-
-    useEffect(() => {
-        // Handle browser back/forward buttons
-        const unblock = history.block((location) => {
-            // If game is in progress, show confirmation
-            if (gameState.status === 'PLAYING') {
-                return window.confirm(
-                    'Leaving will end your current game. Continue?'
-                );
-            }
-            return true;
-        });
-
-        // Handle page refresh or close
-        const handleBeforeUnload = (e) => {
-            if (gameState.status === 'PLAYING') {
-                e.preventDefault();
-                e.returnValue = '';
-            }
-        };
-
-        window.addEventListener('beforeunload', handleBeforeUnload);
-
-        // Cleanup
-        return () => {
-            unblock();
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [history, gameState.status]);
-};
-
-export default useNavigationGuard;
-```
-
-## 3.5 Usage Example
-
-Here's how to use these components together in the Game screen:
-
-```javascript
-// src/screens/Game.js
-import React from 'react';
-import { useHistory } from 'react-router-dom';
-import useNavigationGuard from '../hooks/useNavigationGuard';
-import useGameState from '../hooks/useGameState';
-import useGameLoop from '../hooks/useGameLoop';
-import TouchControls from '../components/TouchControls';
-
-const Game = () => {
-    const history = useHistory();
-    const { gameState, updateGame, endGame } = useGameState();
     
-    // Protect against accidental navigation
-    useNavigationGuard();
+    // Check if snake head is outside game bounds
+    const rowOutOfBounds =
+      snakeHead.row > boundingArea.max || snakeHead.row < boundingArea.min;
+    const columnOutOfBounds =
+      snakeHead.col > boundingArea.max || snakeHead.col < boundingArea.min;
 
-    // Handle game over
-    const handleGameOver = (finalScore) => {
-        endGame();
-        history.push(`/game-over/${finalScore}`);
-    };
+    return rowOutOfBounds || columnOutOfBounds;
+  }
 
-    // Set up game loop
-    useGameLoop((deltaTime) => {
-        if (gameState.status !== 'PLAYING') return;
-
-        const gameOver = updateGame(deltaTime);
-        if (gameOver) {
-            handleGameOver(gameState.score);
-        }
+  // Check if snake has collided with itself
+  private snakeHitsBody() {
+    const snakeBody = this.snake.bodyCoordinates.slice(
+      0,
+      this.snake.length - 1
+    );
+    const snakeHead = this.snake.headCoordinate;
+    
+    // Check if head position matches any body position
+    const match = snakeBody.find((bodyCoord) => {
+      const matchingRow = bodyCoord.row === snakeHead.row;
+      const matchingCol = bodyCoord.col === snakeHead.col;
+      return matchingRow && matchingCol;
     });
 
-    return (
-        <div className="game-screen">
-            {/* Game board rendering */}
-            <div className="game-board">
-                {/* Your existing game components */}
-            </div>
-            
-            {/* Touch controls */}
-            <TouchControls />
-            
-            {/* Pause menu */}
-            {gameState.status === 'PAUSED' && (
-                <div className="pause-menu">
-                    <button onClick={() => history.push('/')}>
-                        Exit to Main Menu
-                    </button>
-                    {/* Other pause menu options */}
-                </div>
-            )}
-        </div>
-    );
-};
+    return match !== undefined;
+  }
 
-export default Game;
-```
+  // Check for game over conditions
+  private isGameOver() {
+    return this.snakeHitsBody() || this.snakeIsOutOfBounds();
+  }
 
-# Part 4: Advanced Concepts and Integration
+  // Main game animation loop
+  animate(isPlaying: boolean) {
+    this.internalPlayState = isPlaying;
 
-> **Important**: Each code block starts with a comment showing its file location in the project structure. Create any necessary folders and save each file exactly where indicated.
+    // Control update frequency
+    if (this.currentFrameCount < this.staggerFrame) {
+      this.currentFrameCount++;
+    } else {
+      this.currentFrameCount = 0;
 
-## 4.1 Game Theme Context
+      // Update score if needed
+      if (this.externalScore !== this.score) {
+        this.setScore(this.score);
+      }
 
-First, we'll implement a theme system that allows players to customize the game's appearance. This demonstrates advanced context usage and dynamic styling.
+      // Check for game over
+      if (this.isGameOver()) {
+        this.setIsGameOver(true);
+        return;
+      }
 
-```javascript
-// src/contexts/ThemeContext.js - Theme management system
-import React, { createContext, useContext, useState, useCallback } from 'react';
-
-// Define available themes
-const themes = {
-    classic: {
-        snake: '#4CAF50',      // Traditional green snake
-        food: '#FF5722',       // Orange food
-        background: '#1a1a1a', // Dark background
-        grid: '#333333'        // Subtle grid lines
-    },
-    neon: {
-        snake: '#00ff00',      // Bright green snake
-        food: '#ff00ff',       // Bright pink food
-        background: '#000000', // Black background
-        grid: '#1a1a1a'       // Very subtle grid
-    },
-    retro: {
-        snake: '#98FB98',      // Pale green snake
-        food: '#FFB6C1',       // Light pink food
-        background: '#2F4F4F', // Dark slate background
-        grid: '#465555'        // Slightly lighter grid
+      // Clear canvas and update game state
+      this.context.clearRect(
+        0,
+        0,
+        this.boardSidesLength,
+        this.boardSidesLength
+      );
+      this.renderBoard();
+      this.snake.move(this.foodCoordinate);
     }
-};
 
-const ThemeContext = createContext();
-
-export const ThemeProvider = ({ children }) => {
-    const [currentTheme, setCurrentTheme] = useState('classic');
-
-    const toggleTheme = useCallback(() => {
-        // Cycle through available themes
-        const themeKeys = Object.keys(themes);
-        const currentIndex = themeKeys.indexOf(currentTheme);
-        const nextIndex = (currentIndex + 1) % themeKeys.length;
-        setCurrentTheme(themeKeys[nextIndex]);
-    }, [currentTheme]);
-
-    return (
-        <ThemeContext.Provider value={{
-            theme: themes[currentTheme],
-            currentThemeName: currentTheme,
-            toggleTheme
-        }}>
-            {children}
-        </ThemeContext.Provider>
-    );
-};
-
-export const useTheme = () => useContext(ThemeContext);
+    // Continue animation if game is playing
+    this.internalPlayState &&
+      requestAnimationFrame(() => this.animate(this.internalPlayState));
+  }
+}
 ```
 
-## 4.2 Advanced Game Settings
+## Code Analysis
 
-Let's create a comprehensive settings system that persists user preferences and affects gameplay.
+### Game State Management
 
-```javascript
-// src/contexts/SettingsContext.js - Game settings management
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+1. **Board State**:
+   ```typescript
+   private _gameBoard: Cell[][];
+   ```
+   - Uses a 2D array to track game state
+   - Each cell can be snake, food, or empty
+   - Updated each frame
 
-// Initial settings configuration
-const initialSettings = {
-    difficulty: 'normal',    // Affects game speed and scoring
-    gridSize: 'medium',     // Controls play area size
-    soundEnabled: true,     // Toggle sound effects
-    vibrationEnabled: true, // Toggle device vibration
-    controlScheme: 'arrows' // Control preference
-};
+2. **Score System**:
+   ```typescript
+   get score() {
+     if (this.snake.length === 0) {
+       return 0;
+     }
+     return this.snake.length * 10 - this.snake.defaultlength * 10;
+   }
+   ```
+   - Calculates score based on snake length
+   - Subtracts initial length from calculation
+   - Updates external score state
 
-// Reducer for complex state updates
-const settingsReducer = (state, action) => {
-    switch (action.type) {
-        case 'UPDATE_SETTING':
-            return {
-                ...state,
-                [action.setting]: action.value
-            };
-        case 'RESET_SETTINGS':
-            return initialSettings;
-        default:
-            return state;
-    }
-};
+### Collision Detection
 
-const SettingsContext = createContext();
+1. **Boundary Checking**:
+   ```typescript
+   private snakeIsOutOfBounds() {
+     const snakeHead = this.snake.headCoordinate;
+     const boundingArea = {
+       min: 0,
+       max: this.numOfRowsAndCols - 1,
+     };
+     // ... boundary checks
+   }
+   ```
+   - Checks snake position against board boundaries
+   - Uses head position for collision detection
 
-export const SettingsProvider = ({ children }) => {
-    const [settings, dispatch] = useReducer(settingsReducer, initialSettings);
+2. **Self Collision**:
+   ```typescript
+   private snakeHitsBody() {
+     const snakeBody = this.snake.bodyCoordinates.slice(
+       0,
+       this.snake.length - 1
+     );
+     // ... collision detection
+   }
+   ```
+   - Checks if snake head hits its own body
+   - Excludes head from body check
 
-    // Persist settings to localStorage
-    useEffect(() => {
-        const savedSettings = localStorage.getItem('snakeGameSettings');
-        if (savedSettings) {
-            dispatch({ 
-                type: 'MULTIPLE_UPDATES', 
-                settings: JSON.parse(savedSettings) 
-            });
-        }
-    }, []);
+### Animation System
 
-    // Save settings changes
-    useEffect(() => {
-        localStorage.setItem('snakeGameSettings', JSON.stringify(settings));
-    }, [settings]);
+1. **Frame Control**:
+   ```typescript
+   animate(isPlaying: boolean) {
+     if (this.currentFrameCount < this.staggerFrame) {
+       this.currentFrameCount++;
+     } else {
+       // Update game state
+     }
+   }
+   ```
+   - Controls game speed through frame counting
+   - Allows for speed adjustments
 
-    return (
-        <SettingsContext.Provider value={{ settings, dispatch }}>
-            {children}
-        </SettingsContext.Provider>
-    );
-};
+## Exercises
 
-export const useSettings = () => useContext(SettingsContext);
+1. Game Enhancement:
+   - Add difficulty levels that affect game speed
+   - Implement power-ups that appear randomly
+   - Add obstacles on the game board
+
+2. Scoring System:
+   - Create a combo system for quick food collection
+   - Add time-based score multipliers
+   - Implement different food types worth different points
+
+3. Visual Improvements:
+   - Add grid lines to the game board
+   - Implement snake color changes based on length
+   - Add visual effects when collecting food
+
+## Common Pitfalls
+
+1. State Updates:
+   ```typescript
+   // Wrong
+   this.gameBoard[row][col] = "snake";  // Direct mutation
+
+   // Right
+   const newBoard = this.gameBoard.map(row => [...row]);
+   newBoard[row][col] = "snake";
+   this.gameBoard = newBoard;
+   ```
+
+2. Animation Loop:
+   ```typescript
+   // Wrong
+   setInterval(() => this.animate(), 1000 / 60);
+
+   // Right
+   requestAnimationFrame(() => this.animate(this.internalPlayState));
+   ```
+# Part 5: Modal Components and Game State Feedback
+
+## Learning Objectives
+After completing this section, you will be able to:
+- Create reusable modal components in React
+- Manage game state transitions
+- Handle conditional rendering
+- Work with localStorage for persistent data
+- Implement click handlers for modal interactions
+
+## Introduction
+Modal components provide crucial user feedback for game states like pausing and game over. This section demonstrates how to create effective modal interfaces while managing game state transitions.
+
+## Implementation
+
+First, let's create the GameOverModal component (`GameOverModal.tsx`):
+
+```typescript
+import { HIGH_SCORE_KEY } from "./SnakesGame";
+
+// Define props interface for type safety
+interface GameOverModal {
+  finalScore: number;                                              // Final score to display
+  setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;    // Function to update game over state
+  setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;     // Function to update playing state
+  setJustStarted: React.Dispatch<React.SetStateAction<boolean>>;   // Function to reset game state
+  setScore: React.Dispatch<React.SetStateAction<number>>;          // Function to reset score
+}
+
+export default function GameOverModal({
+  finalScore,
+  setIsGameOver,
+  setIsPlaying,
+  setJustStarted,
+  setScore,
+}: GameOverModal) {
+  // Handler to reset game state when modal is clicked
+  const handleGameReset = () => {
+    setIsGameOver(false);    // Clear game over state
+    setIsPlaying(true);      // Start new game
+    setJustStarted(true);    // Reset to initial state
+    setScore(0);             // Reset score to 0
+  };
+
+  // Get and check high score
+  const currentHighScore = Number(localStorage.getItem(HIGH_SCORE_KEY));
+  const highScoreBeaten = finalScore > currentHighScore;
+  
+  // Update high score if beaten
+  if (highScoreBeaten) {
+    localStorage.setItem(HIGH_SCORE_KEY, finalScore.toString());
+  }
+
+  return (
+    <div id="game-over-modal-container" onClick={handleGameReset}>
+      <div id="game-over-modal">
+        <h2>Game Over</h2>
+        <p className="final-score">
+          Your Final Score: <span>{finalScore}</span>
+        </p>
+        {/* Show congratulations message if high score was beaten */}
+        {highScoreBeaten && finalScore > 0 && (
+          <p className="congratulate">🏆 You beat the high score! 🏆</p>
+        )}
+        <p className="click-dir">(Click anywhere to continue)</p>
+      </div>
+    </div>
+  );
+}
 ```
 
-## 4.3 Power-up System
+Next, let's create the PausedModal component (`PausedModal.tsx`):
 
-Now let's implement a power-up system to add extra gameplay mechanics.
+```typescript
+// Define props interface for type safety
+interface PausedModalProps {
+  setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;  // Function to toggle play state
+}
 
-```javascript
-// src/components/PowerUp.js - Power-up implementation
-import React, { useEffect } from 'react';
-import { useTheme } from '../contexts/ThemeContext';
-
-// Available power-up types and their effects
-const POWER_UPS = {
-    SPEED: {
-        duration: 5000,    // 5 seconds
-        color: '#FFD700',  // Gold color
-        effect: 'Increases snake speed temporarily'
-    },
-    SLOW: {
-        duration: 3000,    // 3 seconds
-        color: '#87CEEB',  // Sky blue
-        effect: 'Slows down snake movement'
-    },
-    GHOST: {
-        duration: 4000,    // 4 seconds
-        color: '#E6E6FA',  // Lavender
-        effect: 'Pass through walls once'
-    }
-};
-
-const PowerUp = ({ type, position, size, onCollect }) => {
-    const { theme } = useTheme();
-    
-    // Visual feedback animation
-    const [isAnimating, setIsAnimating] = useState(false);
-
-    return (
-        <div style={{
-            position: 'absolute',     // Absolute positioning on game board
-            left: position[0] * size, // X coordinate based on grid
-            top: position[1] * size,  // Y coordinate based on grid
-            width: size,              // Power-up size matches grid
-            height: size,             // Maintain square shape
-            backgroundColor: POWER_UPS[type].color, // Color based on type
-            borderRadius: '50%',      // Circular shape
-            animation: isAnimating ? 'pulse 1s infinite' : 'none', // Pulse effect
-            boxShadow: `0 0 10px ${POWER_UPS[type].color}`,  // Glowing effect
-            transition: 'all 0.3s ease' // Smooth transitions
-        }} />
-    );
-};
+export default function PausedModal({ setIsPlaying }: PausedModalProps) {
+  return (
+    <div
+      id="paused-modal-container"
+      // Toggle play state when clicked
+      onClick={() => setIsPlaying((prevIsPlaying) => !prevIsPlaying)}
+    >
+      <div id="paused-modal">
+        <h2>Paused</h2>
+        <p className="click-dir">(Click anywhere to continue)</p>
+      </div>
+    </div>
+  );
+}
 ```
 
-## 4.4 Achievement System
+And the associated CSS for both modals (`styles.css`):
 
-Let's implement an achievement system to increase player engagement.
+```css
+/* Game Over Modal Styles */
+#game-over-modal-container {
+  position: fixed;
+  inset: 0;                          /* Cover entire viewport */
+  outline: 1px solid red;
+  background-color: #a2c579;
+  cursor: pointer;
+}
 
-```javascript
-// src/features/Achievements.js - Achievement tracking system
-import React, { createContext, useContext, useState, useEffect } from 'react';
+#game-over-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);   /* Center modal */
+  background-color: white;
+  width: 700px;
+  height: 300px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 10px;
+  box-shadow: 0 0 10px 5px black, 0 0 100px 10px black;
+}
 
-// Define achievements
-const ACHIEVEMENTS = {
-    FIRST_APPLE: {
-        id: 'first_apple',
-        title: 'First Bite',
-        description: 'Eat your first apple',
-        icon: '🍎'
-    },
-    SPEED_DEMON: {
-        id: 'speed_demon',
-        title: 'Speed Demon',
-        description: 'Reach length 10 in under 30 seconds',
-        icon: '⚡'
-    },
-    WALL_CRAWLER: {
-        id: 'wall_crawler',
-        title: 'Wall Crawler',
-        description: 'Stay alive for 60 seconds',
-        icon: '🧗'
-    }
-    // Add more achievements as needed
-};
+#game-over-modal > h2 {
+  font-size: 4em;
+}
 
-const AchievementContext = createContext();
+.final-score {
+  font-size: 1.3em;
+}
 
-export const AchievementProvider = ({ children }) => {
-    const [unlockedAchievements, setUnlockedAchievements] = useState(
-        // Load previously unlocked achievements from localStorage
-        JSON.parse(localStorage.getItem('snakeAchievements')) || {}
-    );
+.final-score > span {
+  font-weight: 900;
+  font-size: 2rem;
+}
 
-    // Achievement notification system
-    const [notification, setNotification] = useState(null);
+.congratulate {
+  margin-block: 0.5rem;
+  font-size: 1.5rem;
+  background-color: #61a3ba;
+  color: white;
+  padding-inline: 0.5rem;
+  font-weight: 900;
+  border-radius: 1rem;
+}
 
-    const unlockAchievement = (achievementId) => {
-        if (!unlockedAchievements[achievementId]) {
-            setUnlockedAchievements(prev => ({
-                ...prev,
-                [achievementId]: Date.now()
-            }));
-            
-            // Show notification
-            setNotification({
-                achievement: ACHIEVEMENTS[achievementId],
-                timestamp: Date.now()
-            });
-        }
-    };
+/* Paused Modal Styles */
+#paused-modal-container {
+  position: fixed;
+  inset: 0;
+  background-color: hsla(0, 0%, 10%, 0.7);  /* Semi-transparent overlay */
+  cursor: pointer;
+}
 
-    return (
-        <AchievementContext.Provider value={{
-            achievements: ACHIEVEMENTS,
-            unlockedAchievements,
-            unlockAchievement
-        }}>
-            {children}
-            {/* Achievement notification overlay */}
-            {notification && (
-                <div style={{
-                    position: 'absolute',      // Float above game
-                    top: '20px',              // Position from top
-                    right: '20px',            // Position from right
-                    backgroundColor: 'rgba(0,0,0,0.8)', // Semi-transparent background
-                    color: '#fff',            // White text
-                    padding: '15px',          // Inner spacing
-                    borderRadius: '10px',     // Rounded corners
-                    animation: 'slideIn 0.5s', // Entrance animation
-                    zIndex: 1000,             // Ensure visibility
-                    maxWidth: '300px'         // Limit width
-                }}>
-                    <h3>{notification.achievement.title}</h3>
-                    <p>{notification.achievement.description}</p>
-                </div>
-            )}
-        </AchievementContext.Provider>
-    );
-};
+#paused-modal {
+  width: 500px;
+  height: 300px;
+  background-color: #61a3ba;
+  color: white;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-content: center;
+  border-radius: 1rem;
+  text-align: center;
+}
 
-export const useAchievements = () => useContext(AchievementContext);
+#paused-modal > h2 {
+  font-size: 3rem;
+}
+
+#paused-modal > .click-dir {
+  color: white;
+}
+
+.click-dir {
+  color: hsl(0, 0%, 30%);
+  font-style: italic;
+  font-size: 1.3rem;
+}
 ```
-# End of Lab 5! 
 
-## Features to Add
-### 1. Multiplayer Support
-Create a real-time multiplayer version where players compete in the same game area.
-**Getting Started:**
-- Look into WebSocket connections using Socket.io or Firebase Realtime Database
-- Start with a simple "ghost" mode where you see other players but can't collide
-- Implement game state synchronization one feature at a time (position, score, collisions)
+## Code Analysis
 
-### 2. Replay System
-Allow players to save and watch replays of their best games.
-**Getting Started:**
-- Record player moves and timestamps rather than full game state
-- Create a simple JSON structure for storing move history
-- Implement basic playback controls (play, pause, speed up/down)
+### State Management
 
-### 3. Custom Game Modes
-Create different variations of the classic snake game.
-**Getting Started:**
-- Start with a simple variation like "maze mode" with obstacles
-- Add a configuration object for mode-specific rules
-- Create a mode selection screen with previews
+1. **Game Reset Logic**:
+   ```typescript
+   const handleGameReset = () => {
+     setIsGameOver(false);    // Clear game over state
+     setIsPlaying(true);      // Start new game
+     setJustStarted(true);    // Reset to initial state
+     setScore(0);             // Reset score
+   };
+   ```
+   - Resets multiple state variables
+   - Ensures clean game state for new game
+   - Called on modal click
 
-### 4. Social Features
-Add friend lists, leaderboards, and challenge systems.
-**Getting Started:**
-- Implement basic user authentication
-- Create a simple friends list using localStorage
-- Add a global high score table
+2. **High Score Management**:
+   ```typescript
+   const currentHighScore = Number(localStorage.getItem(HIGH_SCORE_KEY));
+   const highScoreBeaten = finalScore > currentHighScore;
+   if (highScoreBeaten) {
+     localStorage.setItem(HIGH_SCORE_KEY, finalScore.toString());
+   }
+   ```
+   - Uses localStorage for persistence
+   - Converts between string and number
+   - Updates only when beaten
 
-### 5. Power-up System
-Add collectible items that give temporary benefits.
-**Getting Started:**
-- Create one basic power-up like "speed boost"
-- Use a timer system for power-up duration
-- Add visual indicators for active power-ups
+### Modal Design Patterns
 
-### 6. Level Editor
-Allow players to create and share their own game layouts.
-**Getting Started:**
-- Create a grid-based editor with simple wall placement
-- Implement level save/load using JSON
-- Add basic validation for playable levels
+1. **Full Screen Overlay**:
+   ```css
+   #game-over-modal-container {
+     position: fixed;
+     inset: 0;
+     /* ... */
+   }
+   ```
+   - Covers entire viewport
+   - Prevents interaction with game
+   - Provides visual feedback
 
-### 7. Achievement System Expansion
-Create a comprehensive achievement system with rewards.
-**Getting Started:**
-- Design a simple achievement tree with dependencies
-- Add persistent progress tracking
-- Create visual notifications for unlocks
+2. **Centered Content**:
+   ```css
+   #game-over-modal {
+     position: absolute;
+     top: 50%;
+     left: 50%;
+     transform: translate(-50%, -50%);
+     /* ... */
+   }
+   ```
+   - Centers modal content
+   - Maintains responsive positioning
+   - Uses CSS transform for smooth rendering
 
-### 8. Different Snake Skins
-Allow players to unlock and use different snake appearances.
-**Getting Started:**
-- Create a basic skin system using different colors
-- Add simple pixel art patterns for the snake
-- Implement a skin selection menu
+## Exercises
 
-### 9. Sound Effects System
-Add dynamic sound effects and background music.
-**Getting Started:**
-- Implement basic movement sounds
-- Add collision and power-up sound effects
-- Create a simple music manager with volume control
+1. Modal Enhancement:
+   - Add animation for modal appearance/disappearance
+   - Implement keyboard controls for modal dismissal
+   - Add a replay button that shows the last game
 
-### 10. Mobile Touch Controls
-Optimize the game for mobile devices with touch controls.
-**Getting Started:**
-- Implement swipe detection for direction changes
-- Add touch-friendly UI elements
-- Create responsive layouts for different screen sizes
+2. High Score Features:
+   - Add a high score list with dates
+   - Implement a name entry system
+   - Add social sharing buttons
 
-### 11. Daily Challenges
-Create daily unique challenges for players.
-**Getting Started:**
-- Generate a daily seed for random level generation
-- Create a simple scoring system for challenges
-- Implement a daily rewards system
+3. State Management:
+   - Add a difficulty selector in the pause menu
+   - Create a settings modal
+   - Implement a statistics tracking system
 
-### 12. Statistics Dashboard
-Create a detailed stats tracking system for player performance.
-**Getting Started:**
-- Track basic metrics like average score and play time
-- Create simple data visualizations using charts
-- Add performance trending over time
+## Common Pitfalls
 
-### 13. AI Snake Opponent
-Create an AI opponent that players can practice against.
-**Getting Started:**
-- Implement basic pathfinding to food
-- Add simple collision avoidance
-- Create different AI difficulty levels
+1. State Updates in Modals:
+   ```typescript
+   // Wrong
+   onClick={() => {
+     setIsPlaying(true);
+     setScore(0);
+   }}
 
-### 14. Game Modifiers
-Add toggleable modifications that change game rules.
-**Getting Started:**
-- Create a "wraparound edges" modifier
-- Add a "speed increases over time" modifier
-- Implement a modifier selection menu
+   // Right
+   onClick={handleGameReset}  // Use a function that handles all state updates
+   ```
 
-### Final Tips
-- Always consider mobile responsiveness
-- Implement proper error boundaries
-- Add loading states
-- Consider accessibility
-- Write tests for critical features
-- Document your custom hooks
-- Use TypeScript for better type safety
+2. Modal Styling:
+   ```css
+   /* Wrong */
+   #game-over-modal {
+     top: 200px;     /* Fixed positioning */
+     left: 300px;
+   }
 
-## Resources
-- React Documentation: https://reactjs.org/docs
-- React Router Documentation: https://reactrouter.com/
-- Original Snake Game Tutorial: https://medium.com/@tamasszikszai/building-snake-with-react-native-game-engine-bbc8abfdebda
+   /* Right */
+   #game-over-modal {
+     top: 50%;       /* Responsive positioning */
+     left: 50%;
+     transform: translate(-50%, -50%);
+   }
+   ```
+
+## Next Steps
+Now that we've completed all components, try putting everything together and testing the game. Consider:
+
+1. Adding additional features:
+   - Sound effects
+   - Visual effects
+   - Different game modes
+   - Mobile support
+
+2. Improving the user experience:
+   - Better visual feedback
+   - More detailed instructions
+   - Accessibility features
+
+## Final Integration
+
+To complete the lab, ensure all components are properly exported and imported:
+
+1. Check all imports in each file
+2. Verify state management flow
+3. Test all game states:
+   - Initial state
+   - Playing state
+   - Paused state
+   - Game over state
+4. Verify high score persistence
+5. Test keyboard and mouse controls
+
+Remember that modal components play a crucial role in user experience and game flow. They should be both functional and visually appealing while maintaining good performance and accessibility standards.
