@@ -31,6 +31,29 @@ Navigate to lab files and download the directory labelled "Lab5Files." This alre
 
 Find the folder snake-game in the project files. We will be working from here. Let's get started with our setup.
 
+### File Structure
+Here is what the file structure should look like for our completed app: 
+The file structure for the app is as follows:
+/src/...
+- App.tsx
+- index.css
+- main.tsx
+- vite-env.d.ts
+
+/src/SnakesGame/...
+- index.tsx
+- Snake.ts
+- SnakeBoard.tsx
+- SnakeGame.ts
+- SnakesBoardStyle.css
+
+/src/SnakesGame/SnakesBoard/...
+- GameOverModal.tsx
+- index.tsx
+- PausedModal.tsx
+- SnakesGame.tsx
+- styles.css
+
 ### Project Setup
 
 * - Navigate to the project directory:
