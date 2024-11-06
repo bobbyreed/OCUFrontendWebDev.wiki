@@ -29,7 +29,7 @@ We'll begin by creating the main game component that manages the overall game st
 ### Project Files
 Navigate to lab files and download the directory labelled "Lab5Files." This already has a structure set up for us. 
 
-Find the folder snake-game in the project files. We will be working from here. Let's get started with our setup.
+Find the folder snake-game in the project files. We will be working from here. Let's get started with our setup. **Rename the Lab5files folder to `snake-game`.**
 
 ### File Structure
 Here is what the file structure should look like for our completed app: 
@@ -42,18 +42,19 @@ The file structure for the app is as follows:
 - vite-env.d.ts
 
 /src/SnakesGame/...
-- index.tsx
-- Snake.ts
-- SnakeBoard.tsx
-- SnakeGame.ts
-- SnakesBoardStyle.css
-
-/src/SnakesGame/SnakesBoard/...
 - GameOverModal.tsx
 - index.tsx
 - PausedModal.tsx
 - SnakesGame.tsx
 - styles.css
+
+/src/SnakesGame/SnakesBoard/...
+- index.tsx
+- Snake.ts
+- SnakeBoard.tsx
+- SnakesBoardStyle.css
+- SnakeGame.ts
+
 
 **Create any files that aren't already present in your project directory before moving forward.**
 
@@ -799,7 +800,7 @@ After completing this section, you will be able to:
 - Implement game scoring and difficulty progression
 
 ## Introduction
-The SnakeGameEngine class is the heart of our game, managing game state, rendering, and core game mechanics. This implementation shows how to structure complex game logic while maintaining clean separation of concerns.
+The SnakeGameEngine class is the heart of our game, managing game state, rendering, and core game mechanics. This implementation shows how to structure complex game logic while maintaining clean separation of concerns. SnakeGameEngine can be found in `SnakeGame.ts`
 
 ```typescript
 import Snake from "./Snake";
