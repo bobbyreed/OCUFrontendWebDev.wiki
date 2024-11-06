@@ -26,12 +26,21 @@ We'll begin by creating the main game component that manages the overall game st
 * Keyboard controls for navigation.
 
 ## Getting Started
-To run the game locally, follow these steps:
+### Project Files
+Navigate to lab files and download the directory labelled "Lab5Files." This already has a structure set up for us. 
 
-Navigate to the project directory:
+Find the folder snake-game in the project files. We will be working from here. Let's get started with our setup.
 
-cd snake-game
-Install the required dependencies. Yarn is recommended:
+### Project Setup
+
+* - Navigate to the project directory:
+* - - cd snake-game
+* - Install the required dependencies:
+
+```
+yarn install
+or
+npm install
 
 yarn
 Run the build script:
@@ -41,17 +50,16 @@ Start the game by serving the build output:
 
 yarn preview
 NOTE: The development environment causes the components to re-render, causing the game logic for the canvas to be duplicated and appear buggy. That's why it's recommended to build the app and run the build output to avoid the re-renders.
+```
 
-Game Controls
+## Game Controls
 Use the arrow keys or W,A,S,D keys on your keyboard to control the snake's direction:
 
-↑ (Up) or W - Move Up
-↓ (Down) or S - Move Down
-← (Left) or A - Move Left
-→ (Right) or D - Move Right
-Others:
-
-To Pause the game - Press esc or click anywhere the screen
+* ↑ (Up) or W - Move Up
+* ↓ (Down) or S - Move Down
+* ← (Left) or A - Move Left
+* → (Right) or D - Move Right
+* To Pause the game - Press esc or click anywhere the screen
 ## Implementation
 
 Let's create `SnakesGame.tsx`:
