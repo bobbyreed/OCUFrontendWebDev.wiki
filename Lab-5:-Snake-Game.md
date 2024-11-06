@@ -14,6 +14,44 @@ We'll begin by creating the main game component that manages the overall game st
 - Click event handling
 - Conditional rendering based on state
 
+## Features
+* Classic Snake gameplay.
+* Built with React.js and HTML canvas.
+* No third-party libraries used.
+* TypeScript for type safety.
+* Responsive design.
+* Score tracking.
+* Saves HighScore
+* Game over screen with the option to restart.
+* Keyboard controls for navigation.
+
+## Getting Started
+To run the game locally, follow these steps:
+
+Navigate to the project directory:
+
+cd snake-game
+Install the required dependencies. Yarn is recommended:
+
+yarn
+Run the build script:
+
+yarn build
+Start the game by serving the build output:
+
+yarn preview
+NOTE: The development environment causes the components to re-render, causing the game logic for the canvas to be duplicated and appear buggy. That's why it's recommended to build the app and run the build output to avoid the re-renders.
+
+Game Controls
+Use the arrow keys or W,A,S,D keys on your keyboard to control the snake's direction:
+
+↑ (Up) or W - Move Up
+↓ (Down) or S - Move Down
+← (Left) or A - Move Left
+→ (Right) or D - Move Right
+Others:
+
+To Pause the game - Press esc or click anywhere the screen
 ## Implementation
 
 Let's create `SnakesGame.tsx`:
