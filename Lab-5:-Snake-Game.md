@@ -55,6 +55,8 @@ The file structure for the app is as follows:
 - SnakesGame.tsx
 - styles.css
 
+**Create any files that aren't already present in your project directory before moving forward.**
+
 ### Project Setup
 
 * - Navigate to the project directory:
