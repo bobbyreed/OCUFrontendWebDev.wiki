@@ -34,6 +34,7 @@ Find the folder snake-game in the project files. We will be working from here. L
 ### File Structure
 Here is what the file structure should look like for our completed app: 
 The file structure for the app is as follows:
+<br>
 /src/...
 - App.tsx
 - index.css
