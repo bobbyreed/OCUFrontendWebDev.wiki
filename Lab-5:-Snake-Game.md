@@ -1589,3 +1589,7 @@ To complete the lab, ensure all components are properly exported and imported:
 5. Test keyboard and mouse controls
 
 Remember that modal components play a crucial role in user experience and game flow. They should be both functional and visually appealing while maintaining good performance and accessibility standards.
+
+
+**Disclaimer:** This lab material was developed in collaboration with Anthropic's Claude (version 3.5) in November 2024. 
+The original tutorial concept is based on Menard Maranan's article ["I built a Snake Game in React"](https://dev.to/menard_codes/i-built-a-snake-game-in-react-48b6), expanded and modified through AI-assisted curriculum development.
