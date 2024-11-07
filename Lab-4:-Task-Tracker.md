@@ -1689,6 +1689,138 @@ Add styles for the sort controls:
   background: #f5f5f5;
 }
 ```
+# Task Tracker Extensions
+
+## 1. Task Categories
+**Description:**  
+Allow users to organize tasks into categories (e.g., "Work", "Personal", "Shopping") with color-coding and filtering capabilities.
+
+**Narrative:**  
+Imagine users want to separate their work tasks from personal errands. They should be able to assign a category when creating a task, filter the task list by category, and visually distinguish different categories through color-coding.
+
+**First Steps:**
+1. Add a 'category' field to the task form with predefined options
+2. Create a CategoryContext using React Context API to manage available categories
+3. Add category-based CSS classes for visual distinction
+
+## 2. Local Storage Persistence
+**Description:**  
+Save tasks to the browser's localStorage so they persist between page refreshes and browser sessions.
+
+**Narrative:**  
+Users are frustrated that their tasks disappear when they refresh the page. Implement automatic saving of tasks to localStorage and loading when the app starts.
+
+**First Steps:**
+1. Create a useLocalStorage custom hook that wraps useState
+2. Modify TaskList to use the new hook instead of useState
+3. Add error handling for cases when localStorage is full or unavailable
+
+## 3. Due Date and Reminders
+**Description:**  
+Add due dates to tasks with visual indicators for upcoming/overdue tasks and optional browser notifications.
+
+**Narrative:**  
+Users need to track when tasks are due and receive reminders for upcoming deadlines. Implement a date picker for task creation and a notification system for due dates.
+
+**First Steps:**
+1. Add a DatePicker component to the task form using a library like react-datepicker
+2. Create a function to calculate and display relative time (e.g., "due in 2 days")
+3. Implement the Notifications API for browser reminders
+
+## 4. Drag and Drop Reordering
+**Description:**  
+Allow users to reorder tasks by dragging and dropping them into new positions.
+
+**Narrative:**  
+Users want to prioritize tasks by manually arranging them in their preferred order. Implement drag and drop functionality to allow intuitive reordering.
+
+**First Steps:**
+1. Install and set up react-beautiful-dnd
+2. Wrap task list in DragDropContext
+3. Modify TaskItem to be draggable
+
+## 5. Task Progress Tracking
+**Description:**  
+Add subtasks to main tasks with progress tracking and completion percentages.
+
+**Narrative:**  
+Users need to break down complex tasks into smaller subtasks and track overall progress. Implement a subtask system with automatic progress calculation.
+
+**First Steps:**
+1. Modify the task data structure to include an array of subtasks
+2. Create a SubtaskList component
+3. Add progress calculation logic and progress bar visualization
+
+## 6. Task Sharing and Collaboration
+**Description:**  
+Enable users to share tasks via generated links and allow multiple users to collaborate on shared tasks.
+
+**Narrative:**  
+Users want to share shopping lists or project tasks with family members or colleagues. Implement a sharing system with unique URLs for each task list.
+
+**First Steps:**
+1. Generate unique IDs for task lists using UUID
+2. Create a ShareModal component with sharing options
+3. Implement a URL-based state loading system
+
+## 7. Task Statistics and Analytics
+**Description:**  
+Add a dashboard showing task completion rates, average completion time, and other productivity metrics.
+
+**Narrative:**  
+Users want to track their productivity and understand their task completion patterns. Create a statistics dashboard with charts and insights.
+
+**First Steps:**
+1. Create a new Statistics component using a charting library like recharts
+2. Add timestamp tracking for task creation and completion
+3. Implement basic metrics calculations (completion rate, average time)
+
+Each feature introduces new React concepts:
+
+1. Task Categories
+   - React Context
+   - CSS-in-JS
+   - Custom Hooks
+
+2. Local Storage
+   - Browser APIs
+   - Custom Hooks
+   - Effect Hooks
+
+3. Due Dates
+   - Third-party Components
+   - Browser APIs
+   - Time Manipulation
+
+4. Drag and Drop
+   - External Libraries
+   - Array Manipulation
+   - Ref Forwarding
+
+5. Progress Tracking
+   - Complex State Management
+   - Recursive Components
+   - Computed Properties
+
+6. Sharing
+   - URL Parameters
+   - Modal Systems
+   - State Serialization
+
+7. Statistics
+   - Data Visualization
+   - Data Aggregation
+   - Memoization
+
+Additional considerations for implementing these features:
+- Start with user stories
+- Create wireframes
+- Write tests
+- Document API changes
+- Consider accessibility
+- Handle error cases
+- Add loading states
+- Implement responsive design
 
 This lab material was developed in collaboration with Anthropic's Claude (version 3.5) in October 2024. 
 The original tutorial concept is based on React's Tic-Tac-toe tutorial, expanded and modified through 
